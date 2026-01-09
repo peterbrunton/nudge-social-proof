@@ -1,0 +1,118 @@
+{% comment %}
+  App embed: shows a toast on homepage with top viewed/cart-added products.
+{% endcomment %}
+
+{% assign app_host = 'https://nudge-sp.fly.dev' %}
+{% assign sp_endpoint = app_host
+  | append: '/public/stats/top?shop='
+  | append: shop.permanent_domain
+  | append: '&hours='
+  | append: block.settings.window_hours
+%}
+<script
+  src="{{ 'top-toast.js' | asset_url }}"
+  defer
+  data-endpoint="{{ sp_endpoint }}"
+  data-position="{{ block.settings.position }}"
+  data-bg="{{ block.settings.bg_color }}"
+  data-text="{{ block.settings.text_color }}"
+  data-cta="{{ block.settings.cta_color }}"
+  data-heading="{{ block.settings.heading_text }}"
+  data-shadow="{{ block.settings.shadow }}"
+  data-window-hours="{{ block.settings.window_hours }}"
+  data-view-text="{{ block.settings.view_text }}"
+  data-cart-text="{{ block.settings.cart_text }}"
+  data-cart-threshold="{{ block.settings.cart_threshold }}"
+  data-shop-domain="{{ shop.permanent_domain }}"
+></script>
+
+{% schema %}
+{
+  "name": "Social Proof",
+  "target": "body",
+  "settings": [
+    {
+      "type": "range",
+      "id": "window_hours",
+      "label": "Lookback window (hours)",
+      "min": 1,
+      "max": 101,
+      "step": 1,
+      "default": 24
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Toast position",
+      "default": "top-right",
+      "options": [
+        { "value": "top-left", "label": "Top left" },
+        { "value": "top-right", "label": "Top right" },
+        { "value": "top-center", "label": "Top center" },
+        { "value": "bottom-left", "label": "Bottom left" },
+        { "value": "bottom-right", "label": "Bottom right" },
+        { "value": "bottom-center", "label": "Bottom center" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "heading_text",
+      "label": "Toast heading",
+      "default": "Popular right now"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background",
+      "default": "#f3f3f3"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "cta_color",
+      "label": "Link color",
+      "default": "#111111"
+    },
+    {
+      "type": "select",
+      "id": "shadow",
+      "label": "Shadow strength",
+      "default": "medium",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "light", "label": "Light" },
+        { "value": "medium", "label": "Medium" },
+        { "value": "strong", "label": "Strong" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "view_text",
+      "label": "Viewing line text",
+      "info": "Use [[count]] as a placeholder for the number",
+      "default": "[[count]] people are viewing this right now"
+    },
+    {
+      "type": "text",
+      "id": "cart_text",
+      "label": "Cart adds line text",
+      "info": "Use [[count]] as a placeholder for the number",
+      "default": "[[count]] people added this to cart"
+    },
+    {
+      "type": "range",
+      "id": "cart_threshold",
+      "label": "Minimum cart adds to show line",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "default": 0
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,32 @@
+name = "product-analytics-pixel"
+type = "web_pixel_extension"
+uid = "17573987-06a9-b8e6-4477-ac479045a0a5fb74825f"
+
+runtime_context = "strict"
+
+[settings]
+type = "object"
+
+[settings.fields.accountID]
+name = "Account ID"
+description = "Account ID"
+type = "single_line_text_field"
+validations =  [
+  { name = "min", value = "1" }
+]
+
+[settings.fields.endpoint]
+name = "Endpoint URL"
+description = "Absolute URL to the app endpoint (e.g., https://your-app-host/web-pixel/event)"
+type = "single_line_text_field"
+validations = [
+  { name = "min", value = "10" }
+]
+
+[settings.fields.badge_threshold]
+name = "Badge threshold"
+description = "Show product badge when views exceed this number (last 7 days)."
+type = "single_line_text_field"
+validations = [
+  { name = "min", value = "1" }
+]

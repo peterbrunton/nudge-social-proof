@@ -1,0 +1,10 @@
+{
+  "name": "Social Proof",
+  "badge": {
+    "name": "Social proof badge",
+    "heading": "In demand"
+  },
+  "embed": {
+    "name": "Social Proof toast"
+  }
+}

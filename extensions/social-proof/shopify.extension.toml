@@ -1,0 +1,7 @@
+
+uid = "ac70f8d6-ad5c-1d6c-9c06-12fd9b1e67d7a320b133"
+type = "theme_app_extension"
+name = "social-proof"
+
+[capabilities]
+  metafields = true

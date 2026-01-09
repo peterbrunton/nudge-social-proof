@@ -1,0 +1,27 @@
+{% assign sp_product_id = block.settings.product.id | default: product.id %}
+<div
+  data-sp-badge
+  data-product-id="{{ sp_product_id }}"
+  data-threshold="{{ block.settings.threshold }}"
+  data-endpoint="https://nudge-sp.fly.dev/public/stats/product?shop={{ shop.permanent_domain }}"
+></div>
+
+{% schema %}
+{
+  "name": "Social proof badge",
+  "target": "section",
+  "templates": ["product", "collection", "index"],
+  "settings": [
+    { "type": "product", "id": "product", "label": "Product", "autofill": true },
+    {
+      "type": "range",
+      "id": "threshold",
+      "label": "Badge threshold (views in last 7 days)",
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "default": 10
+    }
+  ]
+}
+{% endschema %}
