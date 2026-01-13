@@ -16,6 +16,7 @@
     "shopify": "shopify",
     "prisma": "prisma",
     "graphql-codegen": "graphql-codegen",
+    "test": "node --test",
     "vite": "vite",
     "typecheck": "react-router typegen && tsc --noEmit"
   },

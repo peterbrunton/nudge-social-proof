@@ -1,5 +1,6 @@
 /* eslint-env node */
 import prisma from "../db.server";
+import { buildProductIdFilters } from "../utils/stats";
 
 const WINDOW_DAYS = 7;
 const corsHeaders = {
@@ -10,10 +11,13 @@ const corsHeaders = {
 
 export async function loader({ request }) {
   const url = new URL(request.url);
-  const productId = url.searchParams.get("productId");
+  const productId = (url.searchParams.get("productId") || "").trim();
   const shop = (url.searchParams.get("shop") || "").toLowerCase();
   if (!productId) {
     return Response.json({ ok: false, error: "missing productId" }, { status: 400, headers: corsHeaders });
+  }
+  if (!shop) {
+    return Response.json({ ok: false, error: "missing shop" }, { status: 400, headers: corsHeaders });
   }
 
   const windowDays = WINDOW_DAYS;
@@ -22,17 +26,17 @@ export async function loader({ request }) {
 
   const shopFilter = [];
   if (shop) shopFilter.push({ shopId: shop });
-  shopFilter.push({ shopId: null });
+
+  const idFilters = buildProductIdFilters(productId);
+  const andFilters = [];
+  if (shopFilter.length) andFilters.push({ OR: shopFilter });
+  if (idFilters.length) andFilters.push({ OR: idFilters });
 
   const events = await prisma.pixelEvent.findMany({
     where: {
       occurredAt: { gte: since },
-      ...(shopFilter.length ? { OR: shopFilter } : {}),
-      payload: {
-        path: ["product", "id"],
-        equals: productId,
-      },
       type: { in: ["product_viewed", "product_added_to_cart"] },
+      ...(andFilters.length ? { AND: andFilters } : {}),
     },
     select: { type: true, payload: true },
   });

@@ -21,6 +21,10 @@ function unauthorized() {
   return Response.json({ ok: false }, { status: 401, headers: corsHeaders });
 }
 
+function badRequest() {
+  return Response.json({ ok: false }, { status: 400, headers: corsHeaders });
+}
+
 export async function action({ request }) {
   if (!WEB_PIXEL_TOKEN) {
     console.error("WEB_PIXEL_TOKEN not set");
@@ -36,7 +40,7 @@ export async function action({ request }) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ ok: false }, { status: 400 });
+    return badRequest();
   }
 
   const { type, occurredAt, payload, shopId, shopDomain } = body || {};
@@ -47,7 +51,7 @@ export async function action({ request }) {
     typeof payload !== "object" ||
     !occurredAt
   ) {
-    return Response.json({ ok: false }, { status: 400, headers: corsHeaders });
+    return badRequest();
   }
 
   await prisma.pixelEvent.create({

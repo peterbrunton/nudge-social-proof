@@ -1,7 +1,12 @@
 /* eslint-env node */
 import prisma from "../db.server";
+import {
+  extractProductHandle,
+  extractProductIds,
+  extractProductTitle,
+  parseHours,
+} from "../utils/stats";
 
-const WINDOW_DAYS = 7;
 const LIMIT = 5;
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,14 +17,18 @@ const corsHeaders = {
 export async function loader({ request }) {
   const url = new URL(request.url);
   const shop = (url.searchParams.get("shop") || "").toLowerCase();
+  if (!shop) {
+    return Response.json(
+      { ok: false, error: "missing shop" },
+      { status: 400, headers: corsHeaders },
+    );
+  }
+  const windowHours = parseHours(url);
 
-  const windowDays = WINDOW_DAYS;
-  const since = startOfUtcDay(new Date());
-  since.setUTCDate(since.getUTCDate() - (windowDays - 1));
+  const since = new Date(Date.now() - windowHours * 60 * 60 * 1000);
 
   const shopFilter = [];
   if (shop) shopFilter.push({ shopId: shop });
-  shopFilter.push({ shopId: null });
 
   const events = await prisma.pixelEvent.findMany({
     where: {
@@ -63,7 +72,7 @@ export async function loader({ request }) {
   return Response.json(
     {
       ok: true,
-      windowDays,
+      windowHours,
       topViews,
       topCarts,
     },
@@ -77,65 +86,4 @@ export function action() {
 
 export function headers() {
   return corsHeaders;
-}
-
-function startOfUtcDay(date) {
-  const d = new Date(date);
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
-}
-
-function normalizeProductId(value) {
-  if (!value || typeof value !== "string") return null;
-  if (value.startsWith("gid://shopify/Product/")) return value;
-  if (/^\d+$/.test(value)) return `gid://shopify/Product/${value}`;
-  return null;
-}
-
-function extractProductIds(payload) {
-  const ids = new Set();
-  if (!payload || typeof payload !== "object") return ids;
-
-  const add = (value) => {
-    const normalized = normalizeProductId(value);
-    if (normalized) ids.add(normalized);
-  };
-
-  add(payload.product?.id);
-  add(payload.productVariant?.product?.id);
-  add(payload.cartLine?.merchandise?.product?.id);
-
-  if (Array.isArray(payload.products)) {
-    payload.products.forEach((p) => {
-      add(p?.id);
-      add(p?.product?.id);
-    });
-  }
-
-  if (Array.isArray(payload.items)) {
-    payload.items.forEach((item) => {
-      add(item?.product?.id);
-      add(item?.productVariant?.product?.id);
-    });
-  }
-
-  return ids;
-}
-
-function extractProductTitle(payload) {
-  return (
-    payload?.product?.title ||
-    payload?.productVariant?.product?.title ||
-    payload?.cartLine?.merchandise?.product?.title ||
-    null
-  );
-}
-
-function extractProductHandle(payload) {
-  return (
-    payload?.product?.handle ||
-    payload?.productVariant?.product?.handle ||
-    payload?.cartLine?.merchandise?.product?.handle ||
-    null
-  );
 }

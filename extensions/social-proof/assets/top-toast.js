@@ -8,11 +8,16 @@
   const headingText = scriptTag?.getAttribute("data-heading") || "Popular right now";
   const shadowSetting = scriptTag?.getAttribute("data-shadow") || "medium";
   const windowHours = scriptTag?.getAttribute("data-window-hours");
-  const viewTextTpl = scriptTag?.getAttribute("data-view-text") || "{count} people are viewing this right now";
-  const cartTextTpl = scriptTag?.getAttribute("data-cart-text") || "{count} people added this to cart";
+  const viewTextTpl =
+    scriptTag?.getAttribute("data-view-text") ||
+    "[[count]] people are viewing this right now";
+  const cartTextTpl =
+    scriptTag?.getAttribute("data-cart-text") ||
+    "[[count]] people added this to cart";
   const cartThreshold = Number(scriptTag?.getAttribute("data-cart-threshold") || "0");
   const shopDomain = scriptTag?.getAttribute("data-shop-domain");
   const topOffsetAttr = scriptTag?.getAttribute("data-top-offset");
+  const ctaText = scriptTag?.getAttribute("data-cta-text") || "View";
   if (!endpoint) return;
 
   const SESSION_KEY = "sp-toast-shown";
@@ -27,7 +32,9 @@
   }
 
   function formatLine(tpl, count) {
-    return tpl.replace("[[count]]", count);
+    return String(tpl)
+      .replaceAll("[[count]]", count)
+      .replaceAll("{count}", count);
   }
 
   function createToast(item) {
@@ -79,49 +86,22 @@
     };
     container.style.boxShadow = shadowMap[shadowSetting] || shadowMap.medium;
     container.style.fontSize = "13px";
-    container.style.maxWidth = "320px";
+    container.style.maxWidth = "420px";
+    container.style.width = "fit-content";
     container.style.lineHeight = "1.4";
     container.style.display = "flex";
     container.style.flexDirection = "column";
     container.style.gap = "8px";
 
+    const headingRow = document.createElement("div");
+    headingRow.style.display = "flex";
+    headingRow.style.justifyContent = "space-between";
+    headingRow.style.alignItems = "center";
+
     const heading = document.createElement("div");
     heading.textContent = headingText;
     heading.style.fontWeight = "700";
-    container.appendChild(heading);
-
-    const rowTop = document.createElement("div");
-    rowTop.style.display = "flex";
-    rowTop.style.justifyContent = "space-between";
-    rowTop.style.alignItems = "center";
-    rowTop.style.gap = "12px";
-
-    const titleLink = productUrl(item);
-    const title = document.createElement(titleLink ? "a" : "span");
-    title.textContent = item.title || "Product";
-    if (titleLink) {
-      title.href = titleLink;
-      title.style.color = textColor;
-      title.style.fontWeight = "700";
-      title.style.textDecoration = "underline";
-    } else {
-      title.style.fontWeight = "700";
-    }
-
-    const rightGroup = document.createElement("div");
-    rightGroup.style.display = "flex";
-    rightGroup.style.alignItems = "center";
-    rightGroup.style.gap = "10px";
-
-    if (titleLink) {
-      const cta = document.createElement("a");
-      cta.href = titleLink;
-      cta.textContent = "View product";
-      cta.style.color = ctaColor;
-      cta.style.fontWeight = "600";
-      cta.style.textDecoration = "underline";
-      rightGroup.appendChild(cta);
-    }
+    headingRow.appendChild(heading);
 
     const close = document.createElement("button");
     close.type = "button";
@@ -133,10 +113,38 @@
     close.style.fontSize = "16px";
     close.style.cursor = "pointer";
     close.addEventListener("click", () => container.remove());
-    rightGroup.appendChild(close);
+    headingRow.appendChild(close);
+
+    container.appendChild(headingRow);
+
+    const rowTop = document.createElement("div");
+    rowTop.style.display = "flex";
+    rowTop.style.justifyContent = "space-between";
+    rowTop.style.alignItems = "center";
+    rowTop.style.gap = "12px";
+
+    const titleLink = productUrl(item);
+    const title = document.createElement(titleLink ? "a" : "span");
+    title.textContent = item.title || "Product";
+    title.style.fontWeight = "700";
+    title.style.color = textColor;
+    title.style.textDecoration = "none";
+    if (titleLink) {
+      title.href = titleLink;
+    }
 
     rowTop.appendChild(title);
-    rowTop.appendChild(rightGroup);
+
+    if (titleLink) {
+      const cta = document.createElement("a");
+      cta.href = titleLink;
+      cta.textContent = ctaText;
+      cta.style.color = ctaColor;
+      cta.style.fontWeight = "600";
+      cta.style.textDecoration = "underline";
+      rowTop.appendChild(cta);
+    }
+
     container.appendChild(rowTop);
 
     const list = document.createElement("div");
@@ -222,7 +230,17 @@
     setTimeout(showNext, START_DELAY_MS);
   }
 
-  const fetchUrl = windowHours ? `${endpoint}&hours=${encodeURIComponent(windowHours)}` : endpoint;
+  const fetchUrl = (() => {
+    try {
+      const url = new URL(endpoint, window.location.origin);
+      if (windowHours && !url.searchParams.has("hours")) {
+        url.searchParams.set("hours", windowHours);
+      }
+      return url.toString();
+    } catch {
+      return windowHours ? `${endpoint}&hours=${encodeURIComponent(windowHours)}` : endpoint;
+    }
+  })();
 
   fetch(fetchUrl, { method: "GET", headers: { "content-type": "application/json" } })
     .then((res) => res.json())

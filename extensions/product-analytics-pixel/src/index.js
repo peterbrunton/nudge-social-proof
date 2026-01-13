@@ -47,6 +47,7 @@ register(({ analytics, settings }) => {
       event.context?.shopDomain ||
       event.context?.shop?.myshopifyDomain ||
       event.context?.shop?.domain ||
+      settings?.shopDomain ||
       null;
 
     const data = { ...event.data };

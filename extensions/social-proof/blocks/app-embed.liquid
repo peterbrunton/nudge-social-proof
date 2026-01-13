@@ -24,6 +24,7 @@
   data-cart-text="{{ block.settings.cart_text }}"
   data-cart-threshold="{{ block.settings.cart_threshold }}"
   data-shop-domain="{{ shop.permanent_domain }}"
+  data-cta-text="{{ block.settings.cta_text }}"
 ></script>
 
 {% schema %}
@@ -77,6 +78,12 @@
       "id": "cta_color",
       "label": "Link color",
       "default": "#111111"
+    },
+    {
+      "type": "text",
+      "id": "cta_text",
+      "label": "CTA text",
+      "default": "View"
     },
     {
       "type": "select",

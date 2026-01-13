@@ -1,7 +1,7 @@
 /* eslint-env node */
 /* eslint-disable react/prop-types */
 import { useMemo } from "react";
-import { useLoaderData } from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
 import prisma from "../db.server";
 import { authenticate } from "../shopify.server";
 
@@ -58,7 +58,7 @@ function extractProductIds(payload) {
 const TOP_N = 10;
 
 export const loader = async ({ request }) => {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const url = new URL(request.url);
   const days = parseDays(url);
 
@@ -69,12 +69,11 @@ export const loader = async ({ request }) => {
   const shopId = shopInfo?.id || null;
   const shopDomain = shopInfo?.myshopifyDomain
     ? shopInfo.myshopifyDomain.toLowerCase()
-    : null;
+    : session.shop?.toLowerCase() || null;
 
   const shopFilter = [];
   if (shopId) shopFilter.push({ shopId });
   if (shopDomain) shopFilter.push({ shopId: shopDomain });
-  shopFilter.push({ shopId: null });
 
   const events = await prisma.pixelEvent.findMany({
     where: {
@@ -118,12 +117,19 @@ export const loader = async ({ request }) => {
     ? await fetchProducts(admin, productGids)
     : {};
 
+  const pixelConfig = await prisma.webPixelConfig.findUnique({
+    where: { shop: session.shop.toLowerCase() },
+  });
+
   return {
     days,
     shop: shopInfo?.name || shopId || "unknown",
+    shopDomain,
+    generatedAt: new Date().toISOString(),
     topViews,
     topCarts,
     products,
+    pixelConfig,
   };
 };
 
@@ -185,15 +191,24 @@ async function fetchShopInfo(admin) {
 }
 
 function Table({ title, rows, cartFirst = false }) {
+  const totals = rows.reduce(
+    (acc, row) => {
+      acc.views += row.views || 0;
+      acc.carts += row.carts || 0;
+      return acc;
+    },
+    { views: 0, carts: 0 },
+  );
+
   return (
-    <s-card>
+    <s-card style={{ background: "#fff" }}>
       <s-text variant="headingMd" as="h3" tone="subdued">
         {title}
       </s-text>
       {rows.length === 0 ? (
         <s-empty-state
           heading="No data yet"
-          description="Enable the web pixel in Customer events and give it time to collect events."
+          description="Activate the web pixel and visit a few product pages to generate activity."
         />
       ) : (
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -218,31 +233,60 @@ function Table({ title, rows, cartFirst = false }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
+            {rows.map((row, index) => (
+              <tr
+                key={row.id}
+                style={{
+                  background: index % 2 === 0 ? "#fafafa" : "transparent",
+                }}
+              >
                 <td style={{ padding: "8px" }}>{row.label}</td>
                 {cartFirst ? (
                   <>
                     <td style={{ padding: "8px", textAlign: "right" }}>
-                      {row.carts}
+                      {row.carts.toLocaleString()}
                     </td>
                     <td style={{ padding: "8px", textAlign: "right" }}>
-                      {row.views}
+                      {row.views.toLocaleString()}
                     </td>
                   </>
                 ) : (
                   <>
                     <td style={{ padding: "8px", textAlign: "right" }}>
-                      {row.views}
+                      {row.views.toLocaleString()}
                     </td>
                     <td style={{ padding: "8px", textAlign: "right" }}>
-                      {row.carts}
+                      {row.carts.toLocaleString()}
                     </td>
                   </>
                 )}
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr>
+              <td style={{ padding: "8px", fontWeight: 600 }}>Total</td>
+              {cartFirst ? (
+                <>
+                  <td style={{ padding: "8px", textAlign: "right" }}>
+                    {totals.carts.toLocaleString()}
+                  </td>
+                  <td style={{ padding: "8px", textAlign: "right" }}>
+                    {totals.views.toLocaleString()}
+                  </td>
+                </>
+              ) : (
+                <>
+                  <td style={{ padding: "8px", textAlign: "right" }}>
+                    {totals.views.toLocaleString()}
+                  </td>
+                  <td style={{ padding: "8px", textAlign: "right" }}>
+                    {totals.carts.toLocaleString()}
+                  </td>
+                </>
+              )}
+            </tr>
+          </tfoot>
         </table>
       )}
     </s-card>
@@ -250,7 +294,25 @@ function Table({ title, rows, cartFirst = false }) {
 }
 
 export default function Index() {
-  const { days, shop, topViews, topCarts, products } = useLoaderData();
+  const {
+    days,
+    shop,
+    shopDomain,
+    topViews,
+    topCarts,
+    products,
+    pixelConfig,
+    generatedAt,
+  } = useLoaderData();
+  const fetcher = useFetcher();
+  const isSubmitting = fetcher.state !== "idle";
+  const actionResult = fetcher.data;
+  const pixelStatus =
+    actionResult?.webPixelId || pixelConfig?.webPixelId
+      ? "Activated"
+      : "Not activated";
+  const pixelTone = pixelStatus === "Activated" ? "#0b6e4f" : "#9c2f2f";
+  const pixelBg = pixelStatus === "Activated" ? "#e7f7ef" : "#fdeceb";
 
   const rows = useMemo(() => {
     const byId = new Map();
@@ -271,13 +333,60 @@ export default function Index() {
   }, [products, topCarts, topViews]);
 
   return (
-    <s-page heading="Social Proof">
+    <s-page heading="Nudge | Social Proof">
       <s-section>
-        <s-text variant="headingMd">
+        <s-card style={{ background: "#fff" }}>
+          <s-text variant="headingSm">Web pixel</s-text>
+          <div style={{ marginTop: "6px", marginBottom: "6px" }}>
+            <span
+              style={{
+                display: "inline-block",
+                padding: "4px 10px",
+                borderRadius: "999px",
+                fontSize: "12px",
+                fontWeight: 600,
+                background: pixelBg,
+                color: pixelTone,
+              }}
+            >
+              {pixelStatus}
+            </span>
+          </div>
+          <s-text variant="bodySm" tone="subdued">
+            Shop: {shop}
+          </s-text>
+          <fetcher.Form
+            method="post"
+            action={
+              shopDomain
+                ? `/app/activate-pixel?shop=${encodeURIComponent(shopDomain)}`
+                : "/app/activate-pixel"
+            }
+          >
+            <s-button
+              type="submit"
+              disabled={isSubmitting}
+              variant="primary"
+            >
+              {isSubmitting ? "Activating..." : "Activate pixel"}
+            </s-button>
+          </fetcher.Form>
+          <s-text variant="bodySm" tone="subdued">
+            Updates the pixel settings for this store.
+          </s-text>
+          {actionResult?.userErrors?.length ? (
+            <s-text variant="bodySm" tone="critical">
+              {actionResult.userErrors
+                .map((err) => err.message)
+                .join(", ")}
+            </s-text>
+          ) : null}
+        </s-card>
+        <s-text variant="headingMd" as="h2">
           Top products (last {days} day{days === 1 ? "" : "s"})
         </s-text>
         <s-text variant="bodySm" tone="subdued">
-          Shop: {shop}
+          Last updated: {new Date(generatedAt).toLocaleString()}
         </s-text>
       </s-section>
 
