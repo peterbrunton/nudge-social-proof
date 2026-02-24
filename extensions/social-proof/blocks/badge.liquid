@@ -2,15 +2,20 @@
 <div
   data-sp-badge
   data-product-id="{{ sp_product_id }}"
+  data-shop="{{ shop.permanent_domain }}"
   data-threshold="{{ block.settings.threshold }}"
-  data-endpoint="https://nudge-sp.fly.dev/public/stats/product?shop={{ shop.permanent_domain }}"
+  data-label="{{ block.settings.label | escape }}"
+  data-bg="{{ block.settings.bg_color }}"
+  data-text="{{ block.settings.text_color }}"
+  data-endpoint="https://nudge-sp.fly.dev/public/stats/product"
 ></div>
+<script src="{{ 'badge.js' | asset_url }}" defer></script>
 
 {% schema %}
 {
   "name": "Social proof badge",
   "target": "section",
-  "templates": ["product", "collection", "index"],
+  "enabled_on": { "templates": ["product"] },
   "settings": [
     { "type": "product", "id": "product", "label": "Product", "autofill": true },
     {
@@ -21,6 +26,24 @@
       "max": 100,
       "step": 1,
       "default": 10
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Badge label",
+      "default": "In demand"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Badge background",
+      "default": "#0b6e4f"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Badge text",
+      "default": "#ffffff"
     }
   ]
 }

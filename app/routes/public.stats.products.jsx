@@ -1,0 +1,103 @@
+/* eslint-env node */
+import prisma from "../db.server";
+import { extractProductHandle } from "../utils/stats";
+
+const WINDOW_DAYS = 7;
+const MAX_HANDLES = 150;
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,OPTIONS",
+  "Access-Control-Allow-Headers": "content-type",
+};
+
+export async function loader({ request }) {
+  const url = new URL(request.url);
+  const shop = (url.searchParams.get("shop") || "").toLowerCase();
+  const handles = parseHandles(url.searchParams.get("handles"));
+
+  if (!shop) {
+    return Response.json({ ok: false, error: "missing shop" }, { status: 400, headers: corsHeaders });
+  }
+
+  if (!handles.length) {
+    return Response.json({ ok: false, error: "missing handles" }, { status: 400, headers: corsHeaders });
+  }
+
+  const since = startOfUtcDay(new Date());
+  since.setUTCDate(since.getUTCDate() - (WINDOW_DAYS - 1));
+
+  const handleSet = new Set(handles);
+  const counts = new Map();
+
+  const events = await prisma.pixelEvent.findMany({
+    where: {
+      occurredAt: { gte: since },
+      type: { in: ["product_viewed", "product_added_to_cart"] },
+      shopId: shop,
+    },
+    select: { type: true, payload: true },
+  });
+
+  events.forEach((event) => {
+    const handle = normalizeHandle(extractProductHandle(event.payload));
+    if (!handle || !handleSet.has(handle)) return;
+
+    const current = counts.get(handle) || { handle, views: 0, cartAdds: 0, title: null };
+    if (!current.title) current.title = event.payload?.product?.title || null;
+
+    if (event.type === "product_viewed") current.views += 1;
+    if (event.type === "product_added_to_cart") current.cartAdds += 1;
+    counts.set(handle, current);
+  });
+
+  const products = handles.map((handle) => {
+    const row = counts.get(handle);
+    return {
+      handle,
+      views: row?.views || 0,
+      cartAdds: row?.cartAdds || 0,
+      title: row?.title || null,
+    };
+  });
+
+  return Response.json(
+    {
+      ok: true,
+      windowDays: WINDOW_DAYS,
+      products,
+    },
+    { headers: corsHeaders },
+  );
+}
+
+export function action() {
+  return new Response(null, { status: 405, headers: corsHeaders });
+}
+
+export function headers() {
+  return corsHeaders;
+}
+
+function parseHandles(raw) {
+  if (!raw || typeof raw !== "string") return [];
+  const deduped = new Set();
+  raw
+    .split(",")
+    .map((handle) => normalizeHandle(handle))
+    .filter(Boolean)
+    .forEach((handle) => {
+      if (deduped.size < MAX_HANDLES) deduped.add(handle);
+    });
+  return Array.from(deduped);
+}
+
+function normalizeHandle(value) {
+  if (!value || typeof value !== "string") return null;
+  return value.trim().toLowerCase() || null;
+}
+
+function startOfUtcDay(date) {
+  const d = new Date(date);
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
