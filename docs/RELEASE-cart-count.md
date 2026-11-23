@@ -42,3 +42,9 @@ Steps, each independently reversible:
 3. **Dev store test** (`shopify app dev` on the dev store): add to cart / remove / checkout with test gateway, check pills + cart-count line, ✕ behaviour, mobile.
 4. **Release** after BFCM (or when signed off): `shopify app release --version <v>`. Pixel starts sending clientId/cart events. Rollback: `shopify app release --version <previous>`.
 5. **Enable embed** on an unpublished theme copy, screenshot old vs new, then on live. Kill switch: untick the app embed in the theme editor (instant).
+
+## Status 2026-11-23 (end of day)
+- Server v59 live on Fly (counters + cart presence). Rollback image in section above.
+- App version `cart-count-pills-2026-11-23b` created, **not released** (includes PDP positioning fix from dev store test). Active: `nudge-sp-45`.
+- Dev store test passed on Horizon: card pills, PDP gallery pills, close + session persistence, mobile. Cart count block not yet tested on Horizon.
+- Release: `shopify app release --version=cart-count-pills-2026-11-23b`; rollback `--version=nudge-sp-45`.
