@@ -27,3 +27,18 @@
 ## Later
 - Once happy: migration to `DROP TABLE "PixelEvent"` (frees ~500 MB; irreversible).
 - Unused Fly apps: `nudge-social-proof` (suspended), `nudge-social-proof-db` (no machines), `nudge-social` (Postgres, 47 MB, apparently unused).
+
+## BFCM-safe rollout (added 2026-11-23)
+Facts checked on 2026-11-23:
+- Live EU storefront loads only the **pixel**; the badges embed and PDP badge block are **not enabled**. Releasing the extension changes nothing visible until the embed is switched on.
+- Backfill query on real data (replica, EXPLAIN ANALYZE): 8.2 s, ~156k events -> 2,063 counter rows.
+- Current server image (rollback target): `registry.fly.io/nudge-sp:deployment-01KJAJF5Z2EF5AT9TSSCE1QS4A`.
+
+Steps, each independently reversible:
+1. **Server only**: `fly deploy -a nudge-sp`. Backward compatible (old pixel payloads accepted, same response shapes). Smoke test:
+   `curl "https://nudge-sp.fly.dev/healthz"`, `.../public/stats/product?shop=spotlight-oral-care.myshopify.com&productId=8697593200965`, `fly logs -a nudge-sp` (no `[pixel] ingest failed`, `[prune]` within the hour), `fly machine status` memory.
+   Rollback: `fly deploy -a nudge-sp --image registry.fly.io/nudge-sp:deployment-01KJAJF5Z2EF5AT9TSSCE1QS4A` (migration is additive; PixelEvent untouched).
+2. **Extension + pixel, not released**: `shopify app deploy --no-release` -> creates a version, live unchanged.
+3. **Dev store test** (`shopify app dev` on the dev store): add to cart / remove / checkout with test gateway, check pills + cart-count line, ✕ behaviour, mobile.
+4. **Release** after BFCM (or when signed off): `shopify app release --version <v>`. Pixel starts sending clientId/cart events. Rollback: `shopify app release --version <previous>`.
+5. **Enable embed** on an unpublished theme copy, screenshot old vs new, then on live. Kill switch: untick the app embed in the theme editor (instant).
