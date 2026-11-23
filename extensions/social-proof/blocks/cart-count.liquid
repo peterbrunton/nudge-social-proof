@@ -1,0 +1,70 @@
+{%- comment -%}
+  "X people have this in their cart". Count = distinct shoppers whose cart
+  activity in the last `cart_hours` included this product and who have not
+  removed it or checked out since (from the web pixel). Real data only.
+{%- endcomment -%}
+{%- assign sp_product = block.settings.product | default: product -%}
+{%- if sp_product -%}
+  {%- assign sp_one = block.settings.text_one | default: '' | strip -%}
+  {%- if sp_one == blank -%}{%- assign sp_one = 'cart_count.one' | t -%}{%- endif -%}
+  {%- assign sp_other = block.settings.text_other | default: '' | strip -%}
+  {%- if sp_other == blank -%}{%- assign sp_other = 'cart_count.other' | t -%}{%- endif -%}
+  <p
+    class="sp-cart-count"
+    data-sp-cart-count
+    data-endpoint="https://nudge-sp.fly.dev/public/stats/product"
+    data-shop="{{ shop.permanent_domain }}"
+    data-product-id="{{ sp_product.id }}"
+    data-min="{{ block.settings.min_count }}"
+    data-hours="{{ block.settings.cart_hours }}"
+    data-text-one="{{ sp_one | escape }}"
+    data-text-other="{{ sp_other | escape }}"
+    style="--sp-cc-color: {{ block.settings.text_color }}; --sp-cc-dot: {{ block.settings.dot_color }};"
+    hidden
+  ></p>
+  <script src="{{ 'cart-count.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:cart_count.block_name",
+  "target": "section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "product", "id": "product", "label": "t:cart_count.settings.product", "autofill": true },
+    {
+      "type": "range",
+      "id": "min_count",
+      "label": "t:cart_count.settings.min_count",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "range",
+      "id": "cart_hours",
+      "label": "t:cart_count.settings.cart_hours",
+      "min": 1,
+      "max": 72,
+      "step": 1,
+      "unit": "h",
+      "default": 24
+    },
+    {
+      "type": "text",
+      "id": "text_one",
+      "label": "t:cart_count.settings.text_one",
+      "info": "t:cart_count.settings.text_info"
+    },
+    {
+      "type": "text",
+      "id": "text_other",
+      "label": "t:cart_count.settings.text_other",
+      "info": "t:cart_count.settings.text_info"
+    },
+    { "type": "color", "id": "text_color", "label": "t:cart_count.settings.text_color", "default": "#1a1a1a" },
+    { "type": "color", "id": "dot_color", "label": "t:cart_count.settings.dot_color", "default": "#d9480f" }
+  ]
+}
+{% endschema %}

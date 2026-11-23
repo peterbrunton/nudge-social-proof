@@ -1,0 +1,14 @@
+{
+  "name": "Social Proof",
+  "badge": {
+    "name": "Social-proof-badge",
+    "heading": "Populair"
+  },
+  "embed": {
+    "name": "Social-proof-badges"
+  },
+  "cart_count": {
+    "one": "1 persoon heeft dit in de winkelwagen",
+    "other": "[[count]] mensen hebben dit in hun winkelwagen"
+  }
+}

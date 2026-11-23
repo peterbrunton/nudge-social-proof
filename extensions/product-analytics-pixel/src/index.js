@@ -42,26 +42,53 @@ register(({ analytics, settings }) => {
     return null;
   };
 
-  const send = (event) => {
-    const shopDomain =
-      event.context?.shopDomain ||
-      event.context?.shop?.myshopifyDomain ||
-      event.context?.shop?.domain ||
-      settings?.shopDomain ||
-      null;
+  const shopDomainOf = (event) =>
+    event.context?.shopDomain ||
+    event.context?.shop?.myshopifyDomain ||
+    event.context?.shop?.domain ||
+    settings?.shopDomain ||
+    null;
 
-    const data = { ...event.data };
+  const slimProduct = (p) =>
+    p ? { id: p.id, title: p.title, url: p.url } : undefined;
+
+  // Only the fields the server aggregates; never customer/checkout details.
+  const slimData = (event) => {
+    const d = event.data || {};
     const handle = getHandle(event);
-    if (handle) {
-      data.product = { ...(data.product || {}), handle };
+    switch (event.name) {
+      case "product_viewed":
+        return {
+          product: { handle },
+          productVariant: { product: slimProduct(d.productVariant?.product) },
+        };
+      case "product_added_to_cart":
+      case "product_removed_from_cart":
+        return {
+          product: { handle },
+          cartLine: { merchandise: { product: slimProduct(d.cartLine?.merchandise?.product) } },
+        };
+      case "cart_viewed":
+        return {
+          cart: {
+            lines: (d.cart?.lines || []).map((l) => ({
+              merchandise: { product: { id: l?.merchandise?.product?.id } },
+            })),
+          },
+        };
+      default:
+        return {};
     }
+  };
 
+  const send = (event) => {
     const payload = {
       type: event.name,
       occurredAt: event.timestamp,
-      payload: data,
+      clientId: event.clientId,
+      payload: slimData(event),
       shopId: event.context?.shopId,
-      shopDomain,
+      shopDomain: shopDomainOf(event),
     };
 
     fetch(endpoint, {
@@ -77,4 +104,7 @@ register(({ analytics, settings }) => {
 
   analytics.subscribe("product_viewed", send);
   analytics.subscribe("product_added_to_cart", send);
+  analytics.subscribe("product_removed_from_cart", send);
+  analytics.subscribe("cart_viewed", send);
+  analytics.subscribe("checkout_completed", send);
 });

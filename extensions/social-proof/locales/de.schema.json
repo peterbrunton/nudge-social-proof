@@ -1,0 +1,15 @@
+{
+  "cart_count": {
+    "block_name": "Anzahl im Warenkorb",
+    "settings": {
+      "product": "Produkt",
+      "min_count": "Anzeigen ab",
+      "cart_hours": "Warenkörbe der letzten Stunden zählen",
+      "text_one": "Text (1 Person)",
+      "text_other": "Text (2+ Personen)",
+      "text_info": "Leer lassen für die übersetzte Standardversion. [[count]] für die Zahl verwenden.",
+      "text_color": "Textfarbe",
+      "dot_color": "Punktfarbe"
+    }
+  }
+}

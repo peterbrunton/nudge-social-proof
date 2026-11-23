@@ -1,0 +1,14 @@
+{
+  "name": "Social Proof",
+  "badge": {
+    "name": "Insignia de prueba social",
+    "heading": "Muy solicitado"
+  },
+  "embed": {
+    "name": "Insignias de prueba social"
+  },
+  "cart_count": {
+    "one": "1 persona tiene esto en su carrito",
+    "other": "[[count]] personas tienen esto en su carrito"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "cart_count": {
+    "block_name": "Aantal in winkelwagens",
+    "settings": {
+      "product": "Product",
+      "min_count": "Tonen vanaf",
+      "cart_hours": "Winkelwagens tellen van de laatste uren",
+      "text_one": "Tekst (1 persoon)",
+      "text_other": "Tekst (2+ personen)",
+      "text_info": "Leeg laten voor de vertaalde standaardtekst. Gebruik [[count]] voor het aantal.",
+      "text_color": "Tekstkleur",
+      "dot_color": "Puntkleur"
+    }
+  }
+}

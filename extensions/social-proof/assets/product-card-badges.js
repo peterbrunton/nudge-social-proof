@@ -15,7 +15,7 @@
     "VIEWED [[views]] TIMES RECENTLY";
   const cartTemplate =
     scriptTag?.getAttribute("data-cart-template") ||
-    "PURCHASED [[carts]] TIMES RECENTLY";
+    "ADDED TO CART [[carts]] TIMES RECENTLY";
   const rotateMs = Math.max(
     1500,
     Number(scriptTag?.getAttribute("data-rotate-ms") || "3500") || 3500,
@@ -82,7 +82,8 @@
   function formatTemplate(template, counts) {
     return String(template)
       .replaceAll("[[views]]", String(counts.views || 0))
-      .replaceAll("[[carts]]", String(counts.carts || 0));
+      .replaceAll("[[carts]]", String(counts.carts || 0))
+      .replaceAll("[[in_carts]]", String(counts.inCarts || 0));
   }
 
   function buildMessages(counts) {
@@ -90,7 +91,10 @@
     if ((counts.views || 0) >= threshold) {
       messages.push(formatTemplate(viewTemplate, counts));
     }
-    if ((counts.carts || 0) >= cartThreshold) {
+    const cartMetric = String(cartTemplate).includes("[[in_carts]]")
+      ? counts.inCarts
+      : counts.carts;
+    if ((cartMetric || 0) >= cartThreshold) {
       messages.push(formatTemplate(cartTemplate, counts));
     }
     return Array.from(new Set(messages.filter(Boolean)));
@@ -251,6 +255,7 @@
           countsByHandle.set(String(product.handle).toLowerCase(), {
             views: Number(product.views || 0),
             carts: Number(product.cartAdds || 0),
+            inCarts: Number(product.inCarts || 0),
           });
         });
       })

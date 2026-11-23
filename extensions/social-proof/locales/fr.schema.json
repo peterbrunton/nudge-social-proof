@@ -1,0 +1,15 @@
+{
+  "cart_count": {
+    "block_name": "Nombre dans les paniers",
+    "settings": {
+      "product": "Produit",
+      "min_count": "Afficher à partir de",
+      "cart_hours": "Compter les paniers actifs des dernières heures",
+      "text_one": "Texte (1 personne)",
+      "text_other": "Texte (2+ personnes)",
+      "text_info": "Laisser vide pour le texte traduit par défaut. Utilisez [[count]] pour le nombre.",
+      "text_color": "Couleur du texte",
+      "dot_color": "Couleur du point"
+    }
+  }
+}

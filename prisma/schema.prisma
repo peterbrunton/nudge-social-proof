@@ -24,6 +24,41 @@ model PixelEvent {
   @@index([shopId, type, occurredAt])
 }
 
+// Legacy raw event log. No longer written (see ProductDailyStat/CartPresence);
+// kept until its data is confirmed unneeded, then drop with a migration.
+// (PixelEvent model above)
+
+// One row per shop/product/UTC day. Ingest increments, stats read a handful
+// of rows. Pruned after STATS_RETENTION_DAYS.
+model ProductDailyStat {
+  shop      String
+  productId BigInt
+  day       DateTime @db.Date
+  handle    String?
+  title     String?
+  views     Int      @default(0)
+  cartAdds  Int      @default(0)
+
+  @@id([shop, productId, day])
+  @@index([shop, handle, day])
+  @@index([shop, day])
+  @@index([day])
+}
+
+// "Who has this product in their cart right now": one row per
+// shop/visitor(clientId)/product. Add = upsert, remove/checkout = delete,
+// stale rows pruned after CART_RETENTION_HOURS.
+model CartPresence {
+  shop      String
+  clientId  String
+  productId BigInt
+  updatedAt DateTime
+
+  @@id([shop, clientId, productId])
+  @@index([shop, productId, updatedAt])
+  @@index([updatedAt])
+}
+
 model WebPixelConfig {
   id         String   @id @default(cuid())
   shop       String   @unique

@@ -1,0 +1,15 @@
+{
+  "cart_count": {
+    "block_name": "Numero nei carrelli",
+    "settings": {
+      "product": "Prodotto",
+      "min_count": "Mostra a partire da",
+      "cart_hours": "Conta i carrelli attivi nelle ultime ore",
+      "text_one": "Testo (1 persona)",
+      "text_other": "Testo (2+ persone)",
+      "text_info": "Lascia vuoto per il testo tradotto. Usa [[count]] per il numero.",
+      "text_color": "Colore del testo",
+      "dot_color": "Colore del punto"
+    }
+  }
+}

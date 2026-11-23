@@ -3,56 +3,15 @@
 import { useMemo } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import prisma from "../db.server";
+import { STATS_RETENTION_DAYS, shopTotals } from "../utils/counters.server";
 import { authenticate } from "../shopify.server";
 
 function parseDays(url) {
   const raw = url.searchParams.get("days");
   const n = raw ? Number(raw) : 7;
   if (Number.isNaN(n) || n < 1) return 7;
-  return Math.min(n, 90);
-}
-
-function startOfUtcDay(date) {
-  const d = new Date(date);
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
-}
-
-function normalizeProductId(value) {
-  if (!value || typeof value !== "string") return null;
-  if (value.startsWith("gid://shopify/Product/")) return value;
-  if (/^\d+$/.test(value)) return `gid://shopify/Product/${value}`;
-  return null;
-}
-
-function extractProductIds(payload) {
-  const ids = new Set();
-  if (!payload || typeof payload !== "object") return ids;
-
-  const add = (value) => {
-    const normalized = normalizeProductId(value);
-    if (normalized) ids.add(normalized);
-  };
-
-  add(payload.product?.id);
-  add(payload.productVariant?.product?.id);
-  add(payload.cartLine?.merchandise?.product?.id);
-
-  if (Array.isArray(payload.products)) {
-    payload.products.forEach((p) => {
-      add(p?.id);
-      add(p?.product?.id);
-    });
-  }
-
-  if (Array.isArray(payload.items)) {
-    payload.items.forEach((item) => {
-      add(item?.product?.id);
-      add(item?.productVariant?.product?.id);
-    });
-  }
-
-  return ids;
+  // Daily counters are kept for STATS_RETENTION_DAYS.
+  return Math.min(Math.floor(n), STATS_RETENTION_DAYS - 1);
 }
 
 const TOP_N = 10;
@@ -62,40 +21,13 @@ export const loader = async ({ request }) => {
   const url = new URL(request.url);
   const days = parseDays(url);
 
-  const since = startOfUtcDay(new Date());
-  since.setUTCDate(since.getUTCDate() - (days - 1));
-
   const shopInfo = await fetchShopInfo(admin);
   const shopId = shopInfo?.id || null;
   const shopDomain = shopInfo?.myshopifyDomain
     ? shopInfo.myshopifyDomain.toLowerCase()
     : session.shop?.toLowerCase() || null;
 
-  const shopFilter = [];
-  if (shopId) shopFilter.push({ shopId });
-  if (shopDomain) shopFilter.push({ shopId: shopDomain });
-
-  const events = await prisma.pixelEvent.findMany({
-    where: {
-      ...(shopFilter.length ? { OR: shopFilter } : {}),
-      type: { in: ["product_viewed", "product_added_to_cart"] },
-      occurredAt: { gte: since },
-    },
-    select: { type: true, payload: true },
-  });
-
-  const counts = new Map();
-  events.forEach((event) => {
-    const ids = extractProductIds(event.payload);
-    ids.forEach((id) => {
-      const current = counts.get(id) || { id, views: 0, carts: 0 };
-      if (event.type === "product_viewed") current.views += 1;
-      if (event.type === "product_added_to_cart") current.carts += 1;
-      counts.set(id, current);
-    });
-  });
-
-  const all = Array.from(counts.values());
+  const all = shopDomain ? await shopTotals(shopDomain, { days }) : [];
   const topViews = all
     .filter((r) => r.views > 0)
     .sort((a, b) => b.views - a.views)

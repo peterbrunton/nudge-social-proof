@@ -6,5 +6,9 @@
   },
   "embed": {
     "name": "Social proof badges"
+  },
+  "cart_count": {
+    "one": "1 person has this in their cart",
+    "other": "[[count]] people have this in their cart"
   }
 }

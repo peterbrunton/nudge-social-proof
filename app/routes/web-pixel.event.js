@@ -1,5 +1,5 @@
 /* eslint-env node */
-import prisma from "../db.server";
+import { ingestEvent } from "../utils/counters.server";
 
 const WEB_PIXEL_TOKEN = process.env.WEB_PIXEL_TOKEN;
 
@@ -43,27 +43,24 @@ export async function action({ request }) {
     return badRequest();
   }
 
-  const { type, occurredAt, payload, shopId, shopDomain } = body || {};
-  if (
-    !type ||
-    typeof type !== "string" ||
-    !payload ||
-    typeof payload !== "object" ||
-    !occurredAt
-  ) {
+  const { type, payload, shopId, shopDomain, clientId } = body || {};
+  if (!type || typeof type !== "string" || !payload || typeof payload !== "object") {
     return badRequest();
   }
 
-  await prisma.pixelEvent.create({
-    data: {
+  // Aggregate only: no raw payload is stored (that table is what filled the DB).
+  try {
+    const result = await ingestEvent({
       type,
-      shopId: normalizeShop(shopId, shopDomain),
-      occurredAt: new Date(occurredAt),
-      payload,
-    },
-  });
-
-  return Response.json({ ok: true }, { headers: corsHeaders });
+      shop: normalizeShop(shopId, shopDomain),
+      clientId,
+      data: payload,
+    });
+    return Response.json({ ok: true, result }, { headers: corsHeaders });
+  } catch (err) {
+    console.error("[pixel] ingest failed", type, err?.message);
+    return Response.json({ ok: false }, { status: 503, headers: corsHeaders });
+  }
 }
 
 function normalizeShop(id, domain) {

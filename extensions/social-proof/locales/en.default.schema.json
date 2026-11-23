@@ -1,0 +1,15 @@
+{
+  "cart_count": {
+    "block_name": "Cart count",
+    "settings": {
+      "product": "Product",
+      "min_count": "Show when at least",
+      "cart_hours": "Count carts active in the last",
+      "text_one": "Text (1 person)",
+      "text_other": "Text (2+ people)",
+      "text_info": "Leave blank to use the translated default. Use [[count]] for the number.",
+      "text_color": "Text colour",
+      "dot_color": "Dot colour"
+    }
+  }
+}
