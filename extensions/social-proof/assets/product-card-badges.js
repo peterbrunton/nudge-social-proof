@@ -184,7 +184,39 @@
     msgs.forEach((m) => group.appendChild(pill(m)));
     holder.appendChild(group);
     host.appendChild(holder);
+    avoidOverlays(host, holder);
   }
+
+  // Lift bottom-positioned pills above anything the theme lays over the
+  // bottom of the image (e.g. colour swatch rows on cards).
+  const OVERLAY_SELECTOR =
+    '[class*="variations-overlay"], [class*="swatches-overlay"], product-variations, .variation-swatch';
+  const BASE_GAP = 10;
+  function avoidOverlays(host, holder) {
+    if (!position.startsWith("bottom")) return;
+    const card = host.closest("li, article, product-card, .product-card") || host.parentElement;
+    if (!card) return;
+    const hr = host.getBoundingClientRect();
+    if (!hr.height) return;
+    let lift = 0;
+    card.querySelectorAll(OVERLAY_SELECTOR).forEach((el) => {
+      if (host.contains(el) || holder.contains(el)) return;
+      const r = el.getBoundingClientRect();
+      if (!r.height || !r.width) return;
+      const overlapsVertically = r.top < hr.bottom && r.bottom > hr.top + hr.height / 2;
+      const overlapsHorizontally = r.left < hr.right && r.right > hr.left;
+      if (overlapsVertically && overlapsHorizontally) lift = Math.max(lift, hr.bottom - r.top);
+    });
+    holder.style.bottom = `${Math.round(lift ? lift + 6 : BASE_GAP)}px`;
+  }
+
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      document.querySelectorAll(`.${HOLDER_CLASS}`).forEach((h) => avoidOverlays(h.parentElement, h));
+    }, 150);
+  });
 
   function hosts() {
     const out = [];
@@ -252,6 +284,8 @@
     requestAnimationFrame(() => {
       queued = false;
       scan();
+      // Swatch rows can render after the pills; re-check placement.
+      document.querySelectorAll(`.${HOLDER_CLASS}`).forEach((h) => avoidOverlays(h.parentElement, h));
     });
   };
 
