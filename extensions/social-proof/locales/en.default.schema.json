@@ -28,7 +28,9 @@
       "position_bottom_left": "Bottom left",
       "position_bottom_right": "Bottom right",
       "position_top_left": "Top left",
-      "position_top_right": "Top right"
+      "position_top_right": "Top right",
+      "max_badges": "Badges per product",
+      "max_badges_info": "When both qualify, the cart badge is shown first."
     }
   }
 }

@@ -28,7 +28,9 @@
       "position_bottom_left": "Linksonder",
       "position_bottom_right": "Rechtsonder",
       "position_top_left": "Linksboven",
-      "position_top_right": "Rechtsboven"
+      "position_top_right": "Rechtsboven",
+      "max_badges": "Badges per product",
+      "max_badges_info": "Als beide van toepassing zijn, wordt de winkelwagenbadge eerst getoond."
     }
   }
 }

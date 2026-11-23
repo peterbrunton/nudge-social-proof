@@ -14,6 +14,8 @@
   const viewTemplate = attr("data-view-template", "[[views]] recent views");
   const cartTemplate = attr("data-cart-template", "In [[in_carts]] carts");
   const closeLabel = attr("data-close-label", "Hide");
+  // Show at most this many pills per product; strongest signal first.
+  const maxBadges = Math.min(2, Math.max(1, Number(attr("data-max-badges", "1")) || 1));
   const position = /^(top|bottom)-(left|right)$/.test(attr("data-position", ""))
     ? attr("data-position")
     : "bottom-left";
@@ -138,7 +140,8 @@
     if (!hiddenTypes.has("views") && (counts.views || 0) >= threshold) {
       out.push({ type: "views", text: fill(viewTemplate, counts) });
     }
-    return out;
+    // Priority: shoppers with it in their cart now > recent views.
+    return out.slice(0, maxBadges);
   }
 
   function pill({ type, text }) {

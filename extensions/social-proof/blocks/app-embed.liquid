@@ -21,6 +21,7 @@
   data-cart-template="{{ sp_cart | escape }}"
   data-close-label="{{ 'card_badges.close' | t | escape }}"
   data-position="{{ block.settings.position }}"
+  data-max-badges="{{ block.settings.max_badges }}"
   data-bg="{{ block.settings.bg_color }}"
   data-text="{{ block.settings.text_color }}"
 ></script>
@@ -69,6 +70,17 @@
       "id": "views_text",
       "label": "t:card_badges.settings.views_text",
       "info": "t:card_badges.settings.views_text_info"
+    },
+    {
+      "type": "select",
+      "id": "max_badges",
+      "label": "t:card_badges.settings.max_badges",
+      "info": "t:card_badges.settings.max_badges_info",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "default": "1"
     },
     {
       "type": "select",

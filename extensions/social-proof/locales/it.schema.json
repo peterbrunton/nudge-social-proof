@@ -28,7 +28,9 @@
       "position_bottom_left": "In basso a sinistra",
       "position_bottom_right": "In basso a destra",
       "position_top_left": "In alto a sinistra",
-      "position_top_right": "In alto a destra"
+      "position_top_right": "In alto a destra",
+      "max_badges": "Badge per prodotto",
+      "max_badges_info": "Se entrambi si applicano, viene mostrato prima il badge carrello."
     }
   }
 }

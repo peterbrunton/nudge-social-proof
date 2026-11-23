@@ -28,7 +28,9 @@
       "position_bottom_left": "Unten links",
       "position_bottom_right": "Unten rechts",
       "position_top_left": "Oben links",
-      "position_top_right": "Oben rechts"
+      "position_top_right": "Oben rechts",
+      "max_badges": "Badges pro Produkt",
+      "max_badges_info": "Wenn beide zutreffen, wird zuerst das Warenkorb-Badge gezeigt."
     }
   }
 }

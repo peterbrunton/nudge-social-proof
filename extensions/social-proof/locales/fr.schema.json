@@ -28,7 +28,9 @@
       "position_bottom_left": "En bas à gauche",
       "position_bottom_right": "En bas à droite",
       "position_top_left": "En haut à gauche",
-      "position_top_right": "En haut à droite"
+      "position_top_right": "En haut à droite",
+      "max_badges": "Badges par produit",
+      "max_badges_info": "Si les deux s'appliquent, le badge panier est affiché en premier."
     }
   }
 }

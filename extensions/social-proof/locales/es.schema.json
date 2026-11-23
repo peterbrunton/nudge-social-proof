@@ -28,7 +28,9 @@
       "position_bottom_left": "Abajo a la izquierda",
       "position_bottom_right": "Abajo a la derecha",
       "position_top_left": "Arriba a la izquierda",
-      "position_top_right": "Arriba a la derecha"
+      "position_top_right": "Arriba a la derecha",
+      "max_badges": "Insignias por producto",
+      "max_badges_info": "Si ambas aplican, se muestra primero la insignia de carrito."
     }
   }
 }
