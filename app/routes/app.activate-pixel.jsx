@@ -53,20 +53,44 @@ export const action = async ({ request }) => {
     where: { shop },
   });
 
-  const mutation = existing ? UPDATE_MUTATION : CREATE_MUTATION;
-  const variables = existing
-    ? { id: existing.webPixelId, settings }
-    : { settings };
+  let mode = existing ? "updated" : "created";
+  let webPixelId = null;
+  let userErrors = [];
 
-  const response = await admin.graphql(mutation, { variables });
-  const payload = await response.json();
+  if (existing) {
+    const updateResponse = await admin.graphql(UPDATE_MUTATION, {
+      variables: { id: existing.webPixelId, settings },
+    });
+    const updatePayload = await updateResponse.json();
+    const updateResult = updatePayload?.data?.webPixelUpdate;
+    userErrors = updateResult?.userErrors || [];
+    webPixelId = updateResult?.webPixel?.id || null;
 
-  const result = existing
-    ? payload?.data?.webPixelUpdate
-    : payload?.data?.webPixelCreate;
+    const missingId = userErrors.some((err) =>
+      String(err?.message || "")
+        .toLowerCase()
+        .includes("couldn't be found"),
+    );
 
-  const webPixelId = result?.webPixel?.id || null;
-  const userErrors = result?.userErrors || [];
+    if (!webPixelId && missingId) {
+      const createResponse = await admin.graphql(CREATE_MUTATION, {
+        variables: { settings },
+      });
+      const createPayload = await createResponse.json();
+      const createResult = createPayload?.data?.webPixelCreate;
+      userErrors = createResult?.userErrors || [];
+      webPixelId = createResult?.webPixel?.id || null;
+      mode = "created";
+    }
+  } else {
+    const createResponse = await admin.graphql(CREATE_MUTATION, {
+      variables: { settings },
+    });
+    const createPayload = await createResponse.json();
+    const createResult = createPayload?.data?.webPixelCreate;
+    userErrors = createResult?.userErrors || [];
+    webPixelId = createResult?.webPixel?.id || null;
+  }
 
   if (webPixelId && (!existing || existing.webPixelId !== webPixelId)) {
     await prisma.webPixelConfig.upsert({
@@ -78,7 +102,7 @@ export const action = async ({ request }) => {
 
   return Response.json({
     ok: userErrors.length === 0 && Boolean(webPixelId),
-    mode: existing ? "updated" : "created",
+    mode,
     webPixelId,
     userErrors,
   });

@@ -3,16 +3,63 @@
   const endpoint = scriptTag?.getAttribute("data-endpoint");
   const shop = scriptTag?.getAttribute("data-shop");
   const threshold = Number(scriptTag?.getAttribute("data-threshold") || "10");
-  const label = scriptTag?.getAttribute("data-label") || "Trending";
-  const bgColor = scriptTag?.getAttribute("data-bg") || "#111111";
-  const textColor = scriptTag?.getAttribute("data-text") || "#ffffff";
+  const cartThreshold = Number(
+    scriptTag?.getAttribute("data-cart-threshold") || "1",
+  );
+  const windowDays = Math.min(
+    14,
+    Math.max(1, Number(scriptTag?.getAttribute("data-window-days") || "7") || 7),
+  );
+  const viewTemplate =
+    scriptTag?.getAttribute("data-view-template") ||
+    "VIEWED [[views]] TIMES RECENTLY";
+  const cartTemplate =
+    scriptTag?.getAttribute("data-cart-template") ||
+    "PURCHASED [[carts]] TIMES RECENTLY";
+  const rotateMs = Math.max(
+    1500,
+    Number(scriptTag?.getAttribute("data-rotate-ms") || "3500") || 3500,
+  );
 
   if (!endpoint || !shop) return;
 
   const BADGE_CLASS = "sp-card-badge";
+  const BADGE_CONTAINER_ACTIVE_CLASS = "sp-has-app-badge";
+  const BADGE_CONTAINER_SELECTOR = ".product-badges";
+  const STYLE_ID = "sp-card-badge-styles";
   const seenHandles = new Set();
   const countsByHandle = new Map();
+  const widthCache = new Map();
   let fetched = false;
+
+  function ensureStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+      .product-badges.${BADGE_CONTAINER_ACTIVE_CLASS} {
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .product-badges .${BADGE_CLASS} {
+        order: -1;
+      }
+      .product-badges .${BADGE_CLASS} .sp-card-badge-rotator {
+        display: grid;
+      }
+      .product-badges .${BADGE_CLASS} .sp-card-badge-text {
+        grid-area: 1 / 1;
+        opacity: 1;
+        transition: opacity 220ms ease;
+        font-variant-numeric: tabular-nums;
+      }
+      .product-badges .${BADGE_CLASS} .sp-card-badge-text:not(.is-active) {
+        opacity: 0;
+        pointer-events: none;
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
   function extractHandle(url) {
     if (!url) return null;
@@ -28,75 +75,175 @@
     }
   }
 
-  function createBadge() {
-    const badge = document.createElement("span");
-    badge.className = BADGE_CLASS;
-    badge.textContent = label;
-    badge.style.display = "inline-flex";
-    badge.style.alignItems = "center";
-    badge.style.padding = "2px 8px";
-    badge.style.borderRadius = "999px";
-    badge.style.background = bgColor;
-    badge.style.color = textColor;
-    badge.style.fontSize = "11px";
-    badge.style.fontWeight = "600";
-    badge.style.lineHeight = "1.8";
+  function currentPageProductHandle() {
+    return extractHandle(window.location.pathname || "");
+  }
+
+  function formatTemplate(template, counts) {
+    return String(template)
+      .replaceAll("[[views]]", String(counts.views || 0))
+      .replaceAll("[[carts]]", String(counts.carts || 0));
+  }
+
+  function buildMessages(counts) {
+    const messages = [];
+    if ((counts.views || 0) >= threshold) {
+      messages.push(formatTemplate(viewTemplate, counts));
+    }
+    if ((counts.carts || 0) >= cartThreshold) {
+      messages.push(formatTemplate(cartTemplate, counts));
+    }
+    return Array.from(new Set(messages.filter(Boolean)));
+  }
+
+  function attachRotation(textEls, badge) {
+    if (textEls.length <= 1) return;
+    let index = 0;
+    const timer = setInterval(() => {
+      if (!document.body.contains(badge)) {
+        clearInterval(timer);
+        return;
+      }
+      index = (index + 1) % textEls.length;
+      textEls.forEach((el, i) => {
+        el.classList.toggle("is-active", i === index);
+      });
+    }, rotateMs);
+  }
+
+  function measureBadgeWidth(messages, container) {
+    if (!container) return 0;
+    const key = `${messages.join("||")}::${container.className || ""}`;
+    if (widthCache.has(key)) return widthCache.get(key);
+
+    const probe = document.createElement("div");
+    probe.className =
+      "product-badges__badge product-badges__badge--rectangle color-scheme-5";
+    probe.style.position = "absolute";
+    probe.style.left = "-9999px";
+    probe.style.top = "-9999px";
+    probe.style.visibility = "hidden";
+    probe.style.pointerEvents = "none";
+    probe.style.whiteSpace = "nowrap";
+
+    const text = document.createElement("span");
+    text.className = "sp-card-badge-text";
+    probe.appendChild(text);
+    container.appendChild(probe);
+
+    let max = 0;
+    messages.forEach((message) => {
+      text.textContent = message;
+      const width = Math.ceil(probe.getBoundingClientRect().width);
+      if (width > max) max = width;
+    });
+
+    probe.remove();
+    widthCache.set(key, max);
+    return max;
+  }
+
+  function createBadge(messages, container) {
+    const badge = document.createElement("div");
+    badge.className =
+      `${BADGE_CLASS} product-badges__badge ` +
+      "product-badges__badge--rectangle color-scheme-5";
+    const rotator = document.createElement("span");
+    rotator.className = "sp-card-badge-rotator";
+    const textEls = messages.map((message, index) => {
+      const textEl = document.createElement("span");
+      textEl.className = "sp-card-badge-text";
+      if (index === 0) textEl.classList.add("is-active");
+      textEl.textContent = message;
+      rotator.appendChild(textEl);
+      return textEl;
+    });
+    const fixedWidth = measureBadgeWidth(messages, container);
+    if (fixedWidth > 0) {
+      badge.style.width = `${fixedWidth}px`;
+      badge.style.boxSizing = "border-box";
+    }
+    badge.appendChild(rotator);
+    attachRotation(textEls, badge);
+
+    // Recompute after fonts finish loading to prevent late width shifts.
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!document.body.contains(badge)) return;
+        const postFontWidth = measureBadgeWidth(messages, container);
+        if (postFontWidth > 0) {
+          badge.style.width = `${postFontWidth}px`;
+        }
+      });
+    }
+
     return badge;
   }
 
-  function createBadgeRow() {
-    const row = document.createElement("div");
-    row.className = "sp-card-badge-row";
-    row.style.display = "block";
-    row.style.marginTop = "4px";
-    row.appendChild(createBadge());
-    return row;
-  }
+  function findProductLinkForContainer(container) {
+    if (!container) return null;
 
-  function isBadgeLikeElement(el) {
-    if (!(el instanceof HTMLElement)) return false;
-    const className = String(el.className || "").toLowerCase();
-    return (
-      el.matches(".badge, [data-badge], [class*='badge']") ||
-      className.includes("badge")
-    );
-  }
-
-  function findInsertTarget(link) {
-    let cursor = link.nextElementSibling;
-    let lastBadgeSibling = null;
-
-    while (cursor) {
-      if (!isBadgeLikeElement(cursor)) break;
-      lastBadgeSibling = cursor;
-      cursor = cursor.nextElementSibling;
+    let node = container;
+    for (let i = 0; i < 8 && node; i += 1) {
+      const links = node.querySelectorAll('a[href*="/products/"]');
+      if (links.length === 1) return links[0];
+      node = node.parentElement;
     }
 
-    return lastBadgeSibling || link;
+    const parent = container.parentElement;
+    if (!parent) return null;
+
+    const siblingLinks = parent.querySelectorAll('a[href*="/products/"]');
+    if (siblingLinks.length === 1) return siblingLinks[0];
+
+    let prev = container.previousElementSibling;
+    while (prev) {
+      const link = prev.matches?.('a[href*="/products/"]')
+        ? prev
+        : prev.querySelector?.('a[href*="/products/"]');
+      if (link) return link;
+      prev = prev.previousElementSibling;
+    }
+
+    let next = container.nextElementSibling;
+    while (next) {
+      const link = next.matches?.('a[href*="/products/"]')
+        ? next
+        : next.querySelector?.('a[href*="/products/"]');
+      if (link) return link;
+      next = next.nextElementSibling;
+    }
+
+    return null;
   }
 
-  function collectLinks() {
-    const links = document.querySelectorAll('a[href*="/products/"]');
-    const candidates = [];
-    links.forEach((link) => {
-      const handle = extractHandle(link.getAttribute("href"));
+  function collectBadgeTargets() {
+    const containers = document.querySelectorAll(BADGE_CONTAINER_SELECTOR);
+    const targets = [];
+    const pageHandle = currentPageProductHandle();
+    containers.forEach((container) => {
+      const link = findProductLinkForContainer(container);
+      const handle = link
+        ? extractHandle(link.getAttribute("href"))
+        : pageHandle;
       if (!handle) return;
-      candidates.push({ link, handle });
+      targets.push({ container, handle });
       seenHandles.add(handle);
     });
-    return candidates;
+    return targets;
   }
 
   function fetchCounts(handles) {
     const url = new URL(endpoint, window.location.origin);
     url.searchParams.set("shop", shop);
     url.searchParams.set("handles", handles.join(","));
+    url.searchParams.set("days", String(windowDays));
 
     return fetch(url.toString(), {
       method: "GET",
       headers: { "content-type": "application/json" },
     })
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!data || !data.ok || !Array.isArray(data.products)) return;
         data.products.forEach((product) => {
@@ -111,20 +258,25 @@
   }
 
   function applyBadges() {
-    const links = collectLinks();
-    links.forEach(({ link, handle }) => {
-      if (link.parentElement?.querySelector(`.${BADGE_CLASS}`)) return;
-      const counts = countsByHandle.get(handle);
-      if (!counts) return;
-      if (counts.views < threshold) return;
-      const target = findInsertTarget(link);
-      target.insertAdjacentElement("afterend", createBadgeRow());
-    });
+    try {
+      const targets = collectBadgeTargets();
+      targets.forEach(({ container, handle }) => {
+        if (container.querySelector(`.${BADGE_CLASS}`)) return;
+        const counts = countsByHandle.get(handle);
+        if (!counts) return;
+        const messages = buildMessages(counts);
+        if (!messages.length) return;
+        container.classList.add(BADGE_CONTAINER_ACTIVE_CLASS);
+        container.prepend(createBadge(messages, container));
+      });
+    } catch (_err) {
+      return;
+    }
   }
 
   function start() {
-    const links = collectLinks();
-    if (!links.length) return;
+    const targets = collectBadgeTargets();
+    if (!targets.length) return;
 
     if (!fetched) {
       fetched = true;
@@ -136,13 +288,18 @@
   }
 
   start();
+  ensureStyles();
 
   const observer = new MutationObserver(() => {
     start();
   });
 
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-  });
+  try {
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+  } catch (_err) {
+    return;
+  }
 })();

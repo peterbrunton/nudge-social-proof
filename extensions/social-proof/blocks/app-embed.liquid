@@ -5,7 +5,11 @@
   data-endpoint="{{ app_host }}/public/stats/products"
   data-shop="{{ shop.permanent_domain }}"
   data-threshold="{{ block.settings.threshold }}"
-  data-label="{{ block.settings.label | escape }}"
+  data-cart-threshold="{{ block.settings.cart_threshold }}"
+  data-window-days="{{ block.settings.window_days }}"
+  data-view-template="{{ block.settings.view_template | escape }}"
+  data-cart-template="{{ block.settings.cart_template | escape }}"
+  data-rotate-ms="{{ block.settings.rotate_ms }}"
   data-bg="{{ block.settings.bg_color }}"
   data-text="{{ block.settings.text_color }}"
 ></script>
@@ -14,22 +18,58 @@
 {
   "name": "Social proof badges",
   "target": "body",
-  "enabled_on": { "templates": ["index", "collection", "search", "page"] },
+  "enabled_on": { "templates": ["index", "collection", "search", "page", "product"] },
   "settings": [
     {
       "type": "range",
       "id": "threshold",
-      "label": "Minimum views in last 7 days",
+      "label": "Minimum view events in lookback window",
       "min": 1,
       "max": 100,
       "step": 1,
       "default": 10
     },
     {
+      "type": "range",
+      "id": "window_days",
+      "label": "Lookback window (days)",
+      "info": "Used for views and add-to-cart data",
+      "min": 1,
+      "max": 14,
+      "step": 1,
+      "default": 7
+    },
+    {
       "type": "text",
-      "id": "label",
-      "label": "Badge label",
-      "default": "Trending"
+      "id": "view_template",
+      "label": "Views text template",
+      "info": "Use [[views]] placeholder",
+      "default": "VIEWED [[views]] TIMES RECENTLY"
+    },
+    {
+      "type": "range",
+      "id": "cart_threshold",
+      "label": "Minimum add-to-cart events in lookback window",
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "type": "text",
+      "id": "cart_template",
+      "label": "Purchases text template",
+      "info": "Use [[carts]] placeholder",
+      "default": "PURCHASED [[carts]] TIMES RECENTLY"
+    },
+    {
+      "type": "range",
+      "id": "rotate_ms",
+      "label": "Message rotation speed (ms)",
+      "min": 1500,
+      "max": 8000,
+      "step": 500,
+      "default": 3500
     },
     {
       "type": "color",

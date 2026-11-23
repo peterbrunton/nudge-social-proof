@@ -23,30 +23,38 @@
   }
 
   function initBadge(root) {
-    const productId = root.getAttribute("data-product-id");
-    const shop = root.getAttribute("data-shop");
-    const threshold = Number(root.getAttribute("data-threshold") || "10");
-    const label = root.getAttribute("data-label") || "In demand";
-    const bgColor = root.getAttribute("data-bg") || "#0b6e4f";
-    const textColor = root.getAttribute("data-text") || "#fff";
-    const endpoint = root.getAttribute("data-endpoint");
-    if (!productId || !shop || !endpoint) return;
-    if (root.querySelector(`.${BADGE_CLASS}`)) return;
+    try {
+      const productId = root.getAttribute("data-product-id");
+      const shop = root.getAttribute("data-shop");
+      const threshold = Number(root.getAttribute("data-threshold") || "10");
+      const label = root.getAttribute("data-label") || "In demand";
+      const bgColor = root.getAttribute("data-bg") || "#0b6e4f";
+      const textColor = root.getAttribute("data-text") || "#fff";
+      const endpoint = root.getAttribute("data-endpoint");
+      if (!productId || !shop || !endpoint) return;
+      if (root.querySelector(`.${BADGE_CLASS}`)) return;
 
-    fetch(buildUrl(endpoint, shop, productId), {
-      method: "GET",
-      headers: { "content-type": "application/json" },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data || !data.ok) return;
-        if (typeof data.views !== "number") return;
-        if (data.views < threshold) return;
-        const badge = createBadge(label, bgColor, textColor);
-        root.appendChild(badge);
+      fetch(buildUrl(endpoint, shop, productId), {
+        method: "GET",
+        headers: { "content-type": "application/json" },
       })
-      .catch(() => {});
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data || !data.ok) return;
+          if (typeof data.views !== "number") return;
+          if (data.views < threshold) return;
+          const badge = createBadge(label, bgColor, textColor);
+          root.appendChild(badge);
+        })
+        .catch(() => {});
+    } catch (_err) {
+      return;
+    }
   }
 
-  document.querySelectorAll("[data-sp-badge]").forEach(initBadge);
+  try {
+    document.querySelectorAll("[data-sp-badge]").forEach(initBadge);
+  } catch (_err) {
+    return;
+  }
 })();
