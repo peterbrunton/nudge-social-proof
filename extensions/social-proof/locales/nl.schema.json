@@ -30,7 +30,12 @@
       "position_top_left": "Linksboven",
       "position_top_right": "Rechtsboven",
       "max_badges": "Badges per product",
-      "max_badges_info": "Als beide van toepassing zijn, wordt de winkelwagenbadge eerst getoond."
+      "max_badges_info": "Als beide van toepassing zijn, wordt de winkelwagenbadge eerst getoond.",
+      "cart_header": "Winkelwagenbadge",
+      "show_cart": "Winkelwagenbadge tonen",
+      "views_header": "Weergavebadge",
+      "show_views": "Weergavebadge tonen",
+      "display_header": "Weergave"
     }
   }
 }

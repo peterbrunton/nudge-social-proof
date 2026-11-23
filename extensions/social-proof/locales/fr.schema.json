@@ -30,7 +30,12 @@
       "position_top_left": "En haut à gauche",
       "position_top_right": "En haut à droite",
       "max_badges": "Badges par produit",
-      "max_badges_info": "Si les deux s'appliquent, le badge panier est affiché en premier."
+      "max_badges_info": "Si les deux s'appliquent, le badge panier est affiché en premier.",
+      "cart_header": "Badge panier",
+      "show_cart": "Afficher le badge panier",
+      "views_header": "Badge vues",
+      "show_views": "Afficher le badge vues",
+      "display_header": "Affichage"
     }
   }
 }

@@ -16,6 +16,9 @@
   const closeLabel = attr("data-close-label", "Hide");
   // Show at most this many pills per product; strongest signal first.
   const maxBadges = Math.min(2, Math.max(1, Number(attr("data-max-badges", "1")) || 1));
+  // Merchant toggles per badge type (default on).
+  const showCart = attr("data-show-cart", "true") !== "false";
+  const showViews = attr("data-show-views", "true") !== "false";
   const position = /^(top|bottom)-(left|right)$/.test(attr("data-position", ""))
     ? attr("data-position")
     : "bottom-left";
@@ -136,10 +139,10 @@
   function messagesFor(counts) {
     const out = [];
     const cartMetric = String(cartTemplate).includes("[[in_carts]]") ? counts.inCarts : counts.carts;
-    if (!hiddenTypes.has("cart") && (cartMetric || 0) >= cartThreshold) {
+    if (showCart && !hiddenTypes.has("cart") && (cartMetric || 0) >= cartThreshold) {
       out.push({ type: "cart", text: fill(cartTemplate, counts) });
     }
-    if (!hiddenTypes.has("views") && (counts.views || 0) >= threshold) {
+    if (showViews && !hiddenTypes.has("views") && (counts.views || 0) >= threshold) {
       out.push({ type: "views", text: fill(viewTemplate, counts) });
     }
     // Priority: shoppers with it in their cart now > recent views.
@@ -268,7 +271,7 @@
 
   // ---- scan: only new cards (filters/infinite scroll), one request per batch
   function scan() {
-    if (hiddenTypes.has("cart") && hiddenTypes.has("views")) return;
+    if ((!showCart || hiddenTypes.has("cart")) && (!showViews || hiddenTypes.has("views"))) return;
     const ready = [];
     const waiting = [];
     const missing = [];

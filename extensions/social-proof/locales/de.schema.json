@@ -30,7 +30,12 @@
       "position_top_left": "Oben links",
       "position_top_right": "Oben rechts",
       "max_badges": "Badges pro Produkt",
-      "max_badges_info": "Wenn beide zutreffen, wird zuerst das Warenkorb-Badge gezeigt."
+      "max_badges_info": "Wenn beide zutreffen, wird zuerst das Warenkorb-Badge gezeigt.",
+      "cart_header": "Warenkorb-Badge",
+      "show_cart": "Warenkorb-Badge anzeigen",
+      "views_header": "Aufrufe-Badge",
+      "show_views": "Aufrufe-Badge anzeigen",
+      "display_header": "Darstellung"
     }
   }
 }

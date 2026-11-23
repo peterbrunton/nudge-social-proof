@@ -30,7 +30,12 @@
       "position_top_left": "In alto a sinistra",
       "position_top_right": "In alto a destra",
       "max_badges": "Badge per prodotto",
-      "max_badges_info": "Se entrambi si applicano, viene mostrato prima il badge carrello."
+      "max_badges_info": "Se entrambi si applicano, viene mostrato prima il badge carrello.",
+      "cart_header": "Badge carrello",
+      "show_cart": "Mostra badge carrello",
+      "views_header": "Badge visualizzazioni",
+      "show_views": "Mostra badge visualizzazioni",
+      "display_header": "Visualizzazione"
     }
   }
 }

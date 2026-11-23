@@ -30,7 +30,12 @@
       "position_top_left": "Top left",
       "position_top_right": "Top right",
       "max_badges": "Badges per product",
-      "max_badges_info": "When both qualify, the cart badge is shown first."
+      "max_badges_info": "When both qualify, the cart badge is shown first.",
+      "cart_header": "\"In carts\" badge",
+      "show_cart": "Show \"in carts\" badge",
+      "views_header": "Views badge",
+      "show_views": "Show views badge",
+      "display_header": "Display"
     }
   }
 }

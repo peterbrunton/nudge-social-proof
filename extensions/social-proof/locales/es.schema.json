@@ -30,7 +30,12 @@
       "position_top_left": "Arriba a la izquierda",
       "position_top_right": "Arriba a la derecha",
       "max_badges": "Insignias por producto",
-      "max_badges_info": "Si ambas aplican, se muestra primero la insignia de carrito."
+      "max_badges_info": "Si ambas aplican, se muestra primero la insignia de carrito.",
+      "cart_header": "Insignia de carrito",
+      "show_cart": "Mostrar insignia de carrito",
+      "views_header": "Insignia de visitas",
+      "show_views": "Mostrar insignia de visitas",
+      "display_header": "Visualización"
     }
   }
 }

@@ -22,6 +22,8 @@
   data-close-label="{{ 'card_badges.close' | t | escape }}"
   data-position="{{ block.settings.position }}"
   data-max-badges="{{ block.settings.max_badges }}"
+  data-show-cart="{{ block.settings.show_cart }}"
+  data-show-views="{{ block.settings.show_views }}"
   data-bg="{{ block.settings.bg_color }}"
   data-text="{{ block.settings.text_color }}"
 ></script>
@@ -32,6 +34,16 @@
   "target": "body",
   "enabled_on": { "templates": ["index", "collection", "search", "page", "product"] },
   "settings": [
+    {
+      "type": "header",
+      "content": "t:card_badges.settings.cart_header"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_cart",
+      "label": "t:card_badges.settings.show_cart",
+      "default": true
+    },
     {
       "type": "range",
       "id": "cart_threshold",
@@ -46,6 +58,16 @@
       "id": "cart_text",
       "label": "t:card_badges.settings.cart_text",
       "info": "t:card_badges.settings.cart_text_info"
+    },
+    {
+      "type": "header",
+      "content": "t:card_badges.settings.views_header"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_views",
+      "label": "t:card_badges.settings.show_views",
+      "default": true
     },
     {
       "type": "range",
@@ -70,6 +92,10 @@
       "id": "views_text",
       "label": "t:card_badges.settings.views_text",
       "info": "t:card_badges.settings.views_text_info"
+    },
+    {
+      "type": "header",
+      "content": "t:card_badges.settings.display_header"
     },
     {
       "type": "select",
