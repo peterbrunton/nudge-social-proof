@@ -69,9 +69,13 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-      .${HOLDER_CLASS}{pointer-events:none;max-width:calc(100% - 16px)}
+      .${HOLDER_CLASS}{position:absolute;z-index:3;pointer-events:none;max-width:calc(100% - 20px)}
+      .${HOLDER_CLASS}--bottom-left{bottom:10px;left:10px}
+      .${HOLDER_CLASS}--bottom-right{bottom:10px;right:10px}
+      .${HOLDER_CLASS}--top-left{top:10px;left:10px}
+      .${HOLDER_CLASS}--top-right{top:10px;right:10px}
       .${GROUP_CLASS}{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-      .${HOLDER_CLASS}[class*="-right"] .${GROUP_CLASS}{align-items:flex-end}
+      .${HOLDER_CLASS}--bottom-right .${GROUP_CLASS},.${HOLDER_CLASS}--top-right .${GROUP_CLASS}{align-items:flex-end}
       .sp-pill{--sp-bg:${bg};--sp-fg:${fg};display:inline-flex;align-items:center;gap:4px;max-width:100%;
         padding:2px 2px 2px 6px;border-radius:999px;font-size:11px;line-height:16px;font-weight:400;
         letter-spacing:0;text-transform:none;white-space:nowrap;font-variant-numeric:tabular-nums;
@@ -169,9 +173,9 @@
     if (!counts) return;
     const msgs = messagesFor(counts);
     if (!msgs.length) return;
-    // Reuse Horizon's badge positioning (absolute, inset by theme vars).
+    // Own positioning: Horizon's badge inset vars aren't defined inside the PDP gallery.
     const holder = document.createElement("div");
-    holder.className = `product-badges product-badges--${position} ${HOLDER_CLASS}`;
+    holder.className = `${HOLDER_CLASS} ${HOLDER_CLASS}--${position}`;
     const group = document.createElement("span");
     group.className = GROUP_CLASS;
     msgs.forEach((m) => group.appendChild(pill(m)));
@@ -188,7 +192,13 @@
     if (pageHandle) {
       document.querySelectorAll(PDP_GALLERY_SELECTOR).forEach((el) => {
         if (el.closest("dialog, quick-add-dialog, .quick-add-modal")) return;
-        out.push([el, pageHandle]);
+        // Anchor to the image area (slideshow) or first media, not the whole gallery.
+        const host =
+          el.querySelector("slideshow-container") ||
+          el.querySelector(".product-media-container") ||
+          el;
+        if (getComputedStyle(host).position === "static") host.style.position = "relative";
+        out.push([host, pageHandle]);
       });
     }
     return out;
