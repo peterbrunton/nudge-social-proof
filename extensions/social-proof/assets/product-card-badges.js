@@ -77,6 +77,7 @@
       .${HOLDER_CLASS}--top-left{top:10px;left:10px}
       .${HOLDER_CLASS}--top-right{top:10px;right:10px}
       .${HOLDER_CLASS}--lift{bottom:var(--sp-overlay-lift,40px)}
+      @media (max-width:749px){.${HOLDER_CLASS}--lift-mobile{bottom:var(--sp-overlay-lift,40px)}}
       .${GROUP_CLASS}{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
       .${HOLDER_CLASS}--bottom-right .${GROUP_CLASS},.${HOLDER_CLASS}--top-right .${GROUP_CLASS}{align-items:flex-end}
       .sp-pill{--sp-bg:${bg};--sp-fg:${fg};display:inline-flex;align-items:center;gap:4px;max-width:100%;
@@ -193,8 +194,15 @@
   // full reflows per card on the busy live collection pages).
   const OVERLAY_SELECTOR =
     '[class*="variations-overlay"], [class*="swatches-overlay"], product-variations';
+  // PDP: mobile gallery dots (Horizon slideshow-controls) sit over the image bottom.
+  const PDP_OVERLAY_SELECTOR = "slideshow-controls, .slideshow-controls, .media-gallery__mobile-controls";
   function avoidOverlays(host, holder) {
     if (!position.startsWith("bottom")) return;
+    const gallery = host.closest(PDP_GALLERY_SELECTOR);
+    if (gallery) {
+      if (gallery.querySelector(PDP_OVERLAY_SELECTOR)) holder.classList.add(`${HOLDER_CLASS}--lift-mobile`);
+      return;
+    }
     const card = host.closest("li, article, product-card, .product-card") || host.parentElement;
     const overlay = card && card.querySelector(OVERLAY_SELECTOR);
     if (overlay && !host.contains(overlay)) holder.classList.add(`${HOLDER_CLASS}--lift`);
