@@ -249,7 +249,9 @@ export default function Index() {
   const rows = useMemo(() => {
     const byId = new Map();
     topViews.forEach((r) => {
-      byId.set(r.id, { ...r, carts: 0 });
+      // Rows already carry both counts; don't zero carts for products that
+      // aren't also in the top-by-carts list.
+      byId.set(r.id, { ...r, carts: r.carts || 0 });
     });
     topCarts.forEach((r) => {
       const current = byId.get(r.id) || { id: r.id, views: 0, carts: 0 };
