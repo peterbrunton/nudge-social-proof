@@ -11,6 +11,8 @@
   const threshold = Number(attr("data-threshold", "10")) || 10;
   const cartThreshold = Number(attr("data-cart-threshold", "2")) || 2;
   const windowDays = Math.min(14, Math.max(1, Number(attr("data-window-days", "7")) || 7));
+  // "In carts" counts shoppers whose cart activity in the last N hours included the product.
+  const cartHours = Math.min(72, Math.max(1, Number(attr("data-cart-hours", "24")) || 24));
   const viewTemplate = attr("data-view-template", "[[views]] recent views");
   const cartTemplate = attr("data-cart-template", "In [[in_carts]] carts");
   const closeLabel = attr("data-close-label", "Hide");
@@ -254,6 +256,7 @@
     url.searchParams.set("shop", shop);
     url.searchParams.set("handles", handles.join(","));
     url.searchParams.set("days", String(windowDays));
+    url.searchParams.set("cartHours", String(cartHours));
     return fetch(url.toString())
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {

@@ -17,6 +17,7 @@
   data-threshold="{{ block.settings.threshold }}"
   data-cart-threshold="{{ block.settings.cart_threshold }}"
   data-window-days="{{ block.settings.window_days }}"
+  data-cart-hours="{{ block.settings.cart_hours }}"
   data-view-template="{{ sp_views | escape }}"
   data-cart-template="{{ sp_cart | escape }}"
   data-close-label="{{ 'card_badges.close' | t | escape }}"
@@ -54,6 +55,17 @@
       "default": 2
     },
     {
+      "type": "range",
+      "id": "cart_hours",
+      "label": "t:card_badges.settings.cart_hours",
+      "info": "t:card_badges.settings.cart_hours_info",
+      "min": 1,
+      "max": 72,
+      "step": 1,
+      "unit": "h",
+      "default": 24
+    },
+    {
       "type": "text",
       "id": "cart_text",
       "label": "t:card_badges.settings.cart_text",
@@ -82,6 +94,7 @@
       "type": "range",
       "id": "window_days",
       "label": "t:card_badges.settings.window_days",
+      "info": "t:card_badges.settings.window_days_info",
       "min": 1,
       "max": 14,
       "step": 1,

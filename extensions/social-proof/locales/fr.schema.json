@@ -35,7 +35,10 @@
       "show_cart": "Afficher le badge panier",
       "views_header": "Badge vues",
       "show_views": "Afficher le badge vues",
-      "display_header": "Affichage"
+      "display_header": "Affichage",
+      "cart_hours": "Période panier (heures)",
+      "cart_hours_info": "Période prise en compte : personnes dont le panier contenait le produit pendant ces heures, sans l'avoir retiré ni commandé.",
+      "window_days_info": "Période de comptage des vues. 1 = aujourd'hui (depuis minuit UTC). Adaptez le texte, ex. « aujourd'hui » pour 1, « cette semaine » pour 7."
     }
   }
 }

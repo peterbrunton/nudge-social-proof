@@ -35,7 +35,10 @@
       "show_cart": "Warenkorb-Badge anzeigen",
       "views_header": "Aufrufe-Badge",
       "show_views": "Aufrufe-Badge anzeigen",
-      "display_header": "Darstellung"
+      "display_header": "Darstellung",
+      "cart_hours": "Zeitraum Warenkorb (Stunden)",
+      "cart_hours_info": "Wie weit „im Warenkorb“ zurückblickt: Personen, deren Warenkorb den Artikel in diesen Stunden enthielt und die ihn nicht entfernt oder bestellt haben.",
+      "window_days_info": "Wie weit Aufrufe gezählt werden. 1 = heute (seit Mitternacht UTC). Passen Sie den Text an, z. B. „heute“ für 1, „diese Woche“ für 7."
     }
   }
 }

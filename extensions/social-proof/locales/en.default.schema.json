@@ -19,7 +19,7 @@
       "cart_text": "Cart badge text",
       "cart_text_info": "Leave blank for the translated default. [[in_carts]] = shoppers with it in their cart now; [[carts]] = add-to-carts in the window. Counts are real; don't call add-to-carts purchases.",
       "threshold": "Show views badge from (views)",
-      "window_days": "Views window (days)",
+      "window_days": "\"Recent\" views window (days)",
       "views_text": "Views badge text",
       "views_text_info": "Leave blank for the translated default. Use [[views]] for the number.",
       "bg_color": "Badge background",
@@ -35,7 +35,10 @@
       "show_cart": "Show \"in carts\" badge",
       "views_header": "Views badge",
       "show_views": "Show views badge",
-      "display_header": "Display"
+      "display_header": "Display",
+      "cart_hours": "\"In carts\" window (hours)",
+      "cart_hours_info": "How far back \"in carts\" looks: shoppers whose cart included the product in this many hours and haven't removed it or checked out.",
+      "window_days_info": "How far back views are counted. 1 = today (since midnight UTC). Match your text, e.g. \"Viewed [[views]] times today\" for 1, \"this week\" for 7."
     }
   }
 }

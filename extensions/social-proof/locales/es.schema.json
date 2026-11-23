@@ -35,7 +35,10 @@
       "show_cart": "Mostrar insignia de carrito",
       "views_header": "Insignia de visitas",
       "show_views": "Mostrar insignia de visitas",
-      "display_header": "Visualización"
+      "display_header": "Visualización",
+      "cart_hours": "Periodo de carrito (horas)",
+      "cart_hours_info": "Cuánto mira hacia atrás \"en carritos\": personas cuyo carrito incluyó el producto en estas horas y no lo han quitado ni comprado.",
+      "window_days_info": "Cuánto tiempo se cuentan las visitas. 1 = hoy (desde medianoche UTC). Ajusta el texto, p. ej. \"hoy\" para 1, \"esta semana\" para 7."
     }
   }
 }

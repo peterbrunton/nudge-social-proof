@@ -35,7 +35,10 @@
       "show_cart": "Mostra badge carrello",
       "views_header": "Badge visualizzazioni",
       "show_views": "Mostra badge visualizzazioni",
-      "display_header": "Visualizzazione"
+      "display_header": "Visualizzazione",
+      "cart_hours": "Periodo carrello (ore)",
+      "cart_hours_info": "Quanto indietro guarda \"nei carrelli\": persone il cui carrello conteneva il prodotto in queste ore e che non l'hanno rimosso né acquistato.",
+      "window_days_info": "Per quanto tempo si contano le visualizzazioni. 1 = oggi (da mezzanotte UTC). Adatta il testo, es. \"oggi\" per 1, \"questa settimana\" per 7."
     }
   }
 }

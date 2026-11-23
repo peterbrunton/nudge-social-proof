@@ -35,7 +35,10 @@
       "show_cart": "Winkelwagenbadge tonen",
       "views_header": "Weergavebadge",
       "show_views": "Weergavebadge tonen",
-      "display_header": "Weergave"
+      "display_header": "Weergave",
+      "cart_hours": "Periode winkelwagen (uren)",
+      "cart_hours_info": "Hoe ver terug „in winkelwagens“ kijkt: mensen bij wie het product in deze uren in de winkelwagen zat en die het niet hebben verwijderd of besteld.",
+      "window_days_info": "Hoe ver terug weergaven worden geteld. 1 = vandaag (sinds middernacht UTC). Pas de tekst aan, bv. „vandaag“ voor 1, „deze week“ voor 7."
     }
   }
 }
