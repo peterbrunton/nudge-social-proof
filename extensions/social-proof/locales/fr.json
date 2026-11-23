@@ -10,5 +10,10 @@
   "cart_count": {
     "one": "1 personne a cet article dans son panier",
     "other": "[[count]] personnes ont cet article dans leur panier"
+  },
+  "card_badges": {
+    "views": "[[views]] vues récentes",
+    "in_carts": "Dans [[in_carts]] paniers",
+    "close": "Masquer"
   }
 }

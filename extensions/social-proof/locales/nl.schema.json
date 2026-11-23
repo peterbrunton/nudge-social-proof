@@ -11,5 +11,24 @@
       "text_color": "Tekstkleur",
       "dot_color": "Puntkleur"
     }
+  },
+  "card_badges": {
+    "embed_name": "Social-proof-badges",
+    "settings": {
+      "cart_threshold": "Winkelwagenbadge vanaf (personen)",
+      "cart_text": "Tekst winkelwagenbadge",
+      "cart_text_info": "Leeg laten voor de vertaalde standaard. [[in_carts]] = mensen met het in hun winkelwagen; [[carts]] = toevoegingen in de periode.",
+      "threshold": "Weergavebadge vanaf (weergaven)",
+      "window_days": "Periode weergaven (dagen)",
+      "views_text": "Tekst weergavebadge",
+      "views_text_info": "Leeg laten voor de vertaalde standaard. [[views]] voor het aantal.",
+      "bg_color": "Badge-achtergrond",
+      "text_color": "Badgetekst en icoon",
+      "position": "Positie op afbeelding",
+      "position_bottom_left": "Linksonder",
+      "position_bottom_right": "Rechtsonder",
+      "position_top_left": "Linksboven",
+      "position_top_right": "Rechtsboven"
+    }
   }
 }

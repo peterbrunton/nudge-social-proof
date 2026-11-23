@@ -1,4 +1,14 @@
-{% assign app_host = 'https://nudge-sp.fly.dev' %}
+{%- liquid
+  assign app_host = 'https://nudge-sp.fly.dev'
+  assign sp_views = block.settings.views_text | strip
+  if sp_views == blank
+    assign sp_views = 'card_badges.views' | t
+  endif
+  assign sp_cart = block.settings.cart_text | strip
+  if sp_cart == blank
+    assign sp_cart = 'card_badges.in_carts' | t
+  endif
+-%}
 <script
   src="{{ 'product-card-badges.js' | asset_url }}"
   defer
@@ -7,23 +17,39 @@
   data-threshold="{{ block.settings.threshold }}"
   data-cart-threshold="{{ block.settings.cart_threshold }}"
   data-window-days="{{ block.settings.window_days }}"
-  data-view-template="{{ block.settings.view_template | escape }}"
-  data-cart-template="{{ block.settings.cart_template | escape }}"
-  data-rotate-ms="{{ block.settings.rotate_ms }}"
+  data-view-template="{{ sp_views | escape }}"
+  data-cart-template="{{ sp_cart | escape }}"
+  data-close-label="{{ 'card_badges.close' | t | escape }}"
+  data-position="{{ block.settings.position }}"
   data-bg="{{ block.settings.bg_color }}"
   data-text="{{ block.settings.text_color }}"
 ></script>
 
 {% schema %}
 {
-  "name": "Social proof badges",
+  "name": "t:card_badges.embed_name",
   "target": "body",
   "enabled_on": { "templates": ["index", "collection", "search", "page", "product"] },
   "settings": [
     {
       "type": "range",
+      "id": "cart_threshold",
+      "label": "t:card_badges.settings.cart_threshold",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "text",
+      "id": "cart_text",
+      "label": "t:card_badges.settings.cart_text",
+      "info": "t:card_badges.settings.cart_text_info"
+    },
+    {
+      "type": "range",
       "id": "threshold",
-      "label": "Minimum view events in lookback window",
+      "label": "t:card_badges.settings.threshold",
       "min": 1,
       "max": 100,
       "step": 1,
@@ -32,8 +58,7 @@
     {
       "type": "range",
       "id": "window_days",
-      "label": "Lookback window (days)",
-      "info": "Used for views and add-to-cart data",
+      "label": "t:card_badges.settings.window_days",
       "min": 1,
       "max": 14,
       "step": 1,
@@ -41,47 +66,33 @@
     },
     {
       "type": "text",
-      "id": "view_template",
-      "label": "Views text template",
-      "info": "Use [[views]] placeholder",
-      "default": "VIEWED [[views]] TIMES RECENTLY"
+      "id": "views_text",
+      "label": "t:card_badges.settings.views_text",
+      "info": "t:card_badges.settings.views_text_info"
     },
     {
-      "type": "range",
-      "id": "cart_threshold",
-      "label": "Minimum add-to-cart events in lookback window",
-      "min": 1,
-      "max": 100,
-      "step": 1,
-      "default": 1
-    },
-    {
-      "type": "text",
-      "id": "cart_template",
-      "label": "Add-to-cart text template",
-      "info": "Use [[carts]] (add-to-cart events in window) or [[in_carts]] (shoppers with it in their cart now). Counts are real; don't describe add-to-carts as purchases.",
-      "default": "ADDED TO CART [[carts]] TIMES RECENTLY"
-    },
-    {
-      "type": "range",
-      "id": "rotate_ms",
-      "label": "Message rotation speed (ms)",
-      "min": 1500,
-      "max": 8000,
-      "step": 500,
-      "default": 3500
+      "type": "select",
+      "id": "position",
+      "label": "t:card_badges.settings.position",
+      "options": [
+        { "value": "bottom-left", "label": "t:card_badges.settings.position_bottom_left" },
+        { "value": "bottom-right", "label": "t:card_badges.settings.position_bottom_right" },
+        { "value": "top-left", "label": "t:card_badges.settings.position_top_left" },
+        { "value": "top-right", "label": "t:card_badges.settings.position_top_right" }
+      ],
+      "default": "bottom-left"
     },
     {
       "type": "color",
       "id": "bg_color",
-      "label": "Badge background",
-      "default": "#111111"
+      "label": "t:card_badges.settings.bg_color",
+      "default": "#ffffff"
     },
     {
       "type": "color",
       "id": "text_color",
-      "label": "Badge text",
-      "default": "#ffffff"
+      "label": "t:card_badges.settings.text_color",
+      "default": "#1a1a1a"
     }
   ]
 }

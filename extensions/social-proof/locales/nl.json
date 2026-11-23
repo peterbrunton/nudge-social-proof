@@ -10,5 +10,10 @@
   "cart_count": {
     "one": "1 persoon heeft dit in de winkelwagen",
     "other": "[[count]] mensen hebben dit in hun winkelwagen"
+  },
+  "card_badges": {
+    "views": "[[views]] recente weergaven",
+    "in_carts": "In [[in_carts]] winkelwagens",
+    "close": "Verbergen"
   }
 }

@@ -10,5 +10,10 @@
   "cart_count": {
     "one": "1 person has this in their cart",
     "other": "[[count]] people have this in their cart"
+  },
+  "card_badges": {
+    "views": "[[views]] recent views",
+    "in_carts": "In [[in_carts]] carts",
+    "close": "Hide"
   }
 }

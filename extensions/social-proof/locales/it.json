@@ -10,5 +10,10 @@
   "cart_count": {
     "one": "1 persona ha questo articolo nel carrello",
     "other": "[[count]] persone hanno questo articolo nel carrello"
+  },
+  "card_badges": {
+    "views": "[[views]] visualizzazioni recenti",
+    "in_carts": "In [[in_carts]] carrelli",
+    "close": "Nascondi"
   }
 }

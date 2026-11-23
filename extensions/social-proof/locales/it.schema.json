@@ -11,5 +11,24 @@
       "text_color": "Colore del testo",
       "dot_color": "Colore del punto"
     }
+  },
+  "card_badges": {
+    "embed_name": "Badge di riprova sociale",
+    "settings": {
+      "cart_threshold": "Badge carrello da (persone)",
+      "cart_text": "Testo badge carrello",
+      "cart_text_info": "Lascia vuoto per il testo tradotto. [[in_carts]] = persone che lo hanno nel carrello; [[carts]] = aggiunte nel periodo.",
+      "threshold": "Badge visualizzazioni da (visualizzazioni)",
+      "window_days": "Periodo visualizzazioni (giorni)",
+      "views_text": "Testo badge visualizzazioni",
+      "views_text_info": "Lascia vuoto per il testo tradotto. [[views]] per il numero.",
+      "bg_color": "Sfondo badge",
+      "text_color": "Testo e icona badge",
+      "position": "Posizione sull'immagine",
+      "position_bottom_left": "In basso a sinistra",
+      "position_bottom_right": "In basso a destra",
+      "position_top_left": "In alto a sinistra",
+      "position_top_right": "In alto a destra"
+    }
   }
 }

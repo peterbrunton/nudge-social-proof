@@ -11,5 +11,24 @@
       "text_color": "Couleur du texte",
       "dot_color": "Couleur du point"
     }
+  },
+  "card_badges": {
+    "embed_name": "Badges de preuve sociale",
+    "settings": {
+      "cart_threshold": "Badge panier à partir de (personnes)",
+      "cart_text": "Texte du badge panier",
+      "cart_text_info": "Laisser vide pour le texte traduit. [[in_carts]] = personnes l'ayant dans leur panier ; [[carts]] = ajouts au panier sur la période.",
+      "threshold": "Badge vues à partir de (vues)",
+      "window_days": "Période des vues (jours)",
+      "views_text": "Texte du badge vues",
+      "views_text_info": "Laisser vide pour le texte traduit. [[views]] pour le nombre.",
+      "bg_color": "Fond du badge",
+      "text_color": "Texte et icône du badge",
+      "position": "Position sur l'image",
+      "position_bottom_left": "En bas à gauche",
+      "position_bottom_right": "En bas à droite",
+      "position_top_left": "En haut à gauche",
+      "position_top_right": "En haut à droite"
+    }
   }
 }

@@ -11,5 +11,24 @@
       "text_color": "Text colour",
       "dot_color": "Dot colour"
     }
+  },
+  "card_badges": {
+    "embed_name": "Social proof badges",
+    "settings": {
+      "cart_threshold": "Show cart badge from (shoppers)",
+      "cart_text": "Cart badge text",
+      "cart_text_info": "Leave blank for the translated default. [[in_carts]] = shoppers with it in their cart now; [[carts]] = add-to-carts in the window. Counts are real; don't call add-to-carts purchases.",
+      "threshold": "Show views badge from (views)",
+      "window_days": "Views window (days)",
+      "views_text": "Views badge text",
+      "views_text_info": "Leave blank for the translated default. Use [[views]] for the number.",
+      "bg_color": "Badge background",
+      "text_color": "Badge text and icon",
+      "position": "Position on image",
+      "position_bottom_left": "Bottom left",
+      "position_bottom_right": "Bottom right",
+      "position_top_left": "Top left",
+      "position_top_right": "Top right"
+    }
   }
 }

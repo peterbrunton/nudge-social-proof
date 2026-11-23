@@ -1,310 +1,261 @@
 (function () {
-  const scriptTag = document.currentScript;
-  const endpoint = scriptTag?.getAttribute("data-endpoint");
-  const shop = scriptTag?.getAttribute("data-shop");
-  const threshold = Number(scriptTag?.getAttribute("data-threshold") || "10");
-  const cartThreshold = Number(
-    scriptTag?.getAttribute("data-cart-threshold") || "1",
-  );
-  const windowDays = Math.min(
-    14,
-    Math.max(1, Number(scriptTag?.getAttribute("data-window-days") || "7") || 7),
-  );
-  const viewTemplate =
-    scriptTag?.getAttribute("data-view-template") ||
-    "VIEWED [[views]] TIMES RECENTLY";
-  const cartTemplate =
-    scriptTag?.getAttribute("data-cart-template") ||
-    "ADDED TO CART [[carts]] TIMES RECENTLY";
-  const rotateMs = Math.max(
-    1500,
-    Number(scriptTag?.getAttribute("data-rotate-ms") || "3500") || 3500,
-  );
+  "use strict";
 
+  const scriptTag = document.currentScript;
+  const attr = (name, fallback) => scriptTag?.getAttribute(name) || fallback;
+
+  const endpoint = attr("data-endpoint");
+  const shop = attr("data-shop");
   if (!endpoint || !shop) return;
 
-  const BADGE_CLASS = "sp-card-badge";
-  const BADGE_CONTAINER_ACTIVE_CLASS = "sp-has-app-badge";
-  const BADGE_CONTAINER_SELECTOR = ".product-badges";
-  const STYLE_ID = "sp-card-badge-styles";
-  const seenHandles = new Set();
+  const threshold = Number(attr("data-threshold", "10")) || 10;
+  const cartThreshold = Number(attr("data-cart-threshold", "2")) || 2;
+  const windowDays = Math.min(14, Math.max(1, Number(attr("data-window-days", "7")) || 7));
+  const viewTemplate = attr("data-view-template", "[[views]] recent views");
+  const cartTemplate = attr("data-cart-template", "In [[in_carts]] carts");
+  const closeLabel = attr("data-close-label", "Hide");
+  const position = /^(top|bottom)-(left|right)$/.test(attr("data-position", ""))
+    ? attr("data-position")
+    : "bottom-left";
+  const bg = attr("data-bg", "#ffffff");
+  const fg = attr("data-text", "#1a1a1a");
+
+  // Product cards (Horizon card-gallery) and the PDP media gallery. Horizon only
+  // renders .product-badges for sale/sold-out items, so we add our own holder.
+  const CARD_SELECTOR = ".card-gallery";
+  const PDP_GALLERY_SELECTOR = "media-gallery";
+  const HOLDER_CLASS = "sp-badges";
+  const GROUP_CLASS = "sp-pills";
+  const STYLE_ID = "sp-pill-styles";
+  const HIDDEN_KEY = "sp:hidden";
+  const MAX_HANDLES = 150;
+
   const countsByHandle = new Map();
-  const widthCache = new Map();
-  let fetched = false;
+  const requested = new Set();
+
+  // ---- dismissals: closing a pill hides that message type for the session
+  const hiddenTypes = (() => {
+    try {
+      return new Set(JSON.parse(sessionStorage.getItem(HIDDEN_KEY) || "[]"));
+    } catch {
+      return new Set();
+    }
+  })();
+  const hideType = (type) => {
+    hiddenTypes.add(type);
+    try {
+      sessionStorage.setItem(HIDDEN_KEY, JSON.stringify([...hiddenTypes]));
+    } catch {
+      /* storage blocked: hide for this page only */
+    }
+    document.querySelectorAll(`.sp-pill[data-type="${type}"]`).forEach((el) => {
+      const holder = el.closest(`.${HOLDER_CLASS}`);
+      el.remove();
+      if (holder && !holder.querySelector(".sp-pill")) holder.remove();
+    });
+  };
+
+  // ---- icons (inline SVG, 1.5px outline, inherit colour)
+  const svg = (path) =>
+    `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`;
+  const ICONS = {
+    views: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    cart: svg('<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/>'),
+    close: svg('<path d="M7 7l10 10M17 7L7 17"/>'),
+  };
 
   function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-      .product-badges.${BADGE_CONTAINER_ACTIVE_CLASS} {
-        flex-wrap: wrap;
-        align-items: flex-start;
-      }
-      .product-badges .${BADGE_CLASS} {
-        order: -1;
-      }
-      .product-badges .${BADGE_CLASS} .sp-card-badge-rotator {
-        display: grid;
-      }
-      .product-badges .${BADGE_CLASS} .sp-card-badge-text {
-        grid-area: 1 / 1;
-        opacity: 1;
-        transition: opacity 220ms ease;
-        font-variant-numeric: tabular-nums;
-      }
-      .product-badges .${BADGE_CLASS} .sp-card-badge-text:not(.is-active) {
-        opacity: 0;
-        pointer-events: none;
-      }
+      .${HOLDER_CLASS}{pointer-events:none;max-width:calc(100% - 16px)}
+      .${GROUP_CLASS}{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+      .${HOLDER_CLASS}[class*="-right"] .${GROUP_CLASS}{align-items:flex-end}
+      .sp-pill{--sp-bg:${bg};--sp-fg:${fg};display:inline-flex;align-items:center;gap:4px;max-width:100%;
+        padding:2px 2px 2px 6px;border-radius:999px;font-size:11px;line-height:16px;font-weight:400;
+        letter-spacing:0;text-transform:none;white-space:nowrap;font-variant-numeric:tabular-nums;
+        color:var(--sp-fg);background:var(--sp-bg);background:color-mix(in srgb,var(--sp-bg) 88%,transparent);
+        box-shadow:0 0 0 0.5px color-mix(in srgb,var(--sp-fg) 14%,transparent);pointer-events:auto}
+      .sp-pill svg{flex:none;opacity:.75}
+      .sp-pill__text{overflow:hidden;text-overflow:ellipsis}
+      .sp-pill__close{all:unset;position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;
+        width:14px;height:14px;border-radius:50%;cursor:pointer;color:inherit;opacity:.55}
+      .sp-pill__close::before{content:"";position:absolute;inset:-5px}
+      .sp-pill__close:hover{opacity:1}
+      .sp-pill__close:focus-visible{opacity:1;outline:1px solid currentColor;outline-offset:1px}
+      .sp-pill__close svg{width:9px;height:9px;opacity:1}
+      @media (prefers-reduced-motion:no-preference){.sp-pill{animation:sp-in .25s ease-out both}}
+      @keyframes sp-in{from{opacity:0;transform:translateY(2px)}}
     `;
     document.head.appendChild(style);
   }
 
+  // ---- handles
   function extractHandle(url) {
     if (!url) return null;
+    const m = String(url).match(/\/products\/([^/?#]+)/i);
+    if (!m) return null;
     try {
-      const parsed = new URL(url, window.location.origin);
-      const match = parsed.pathname.match(/\/products\/([^/?#]+)/i);
-      if (!match || !match[1]) return null;
-      return decodeURIComponent(match[1]).toLowerCase();
+      return decodeURIComponent(m[1]).toLowerCase();
     } catch {
-      const match = String(url).match(/\/products\/([^/?#]+)/i);
-      if (!match || !match[1]) return null;
-      return decodeURIComponent(match[1]).toLowerCase();
+      return m[1].toLowerCase();
     }
   }
 
-  function currentPageProductHandle() {
-    return extractHandle(window.location.pathname || "");
-  }
-
-  function formatTemplate(template, counts) {
-    return String(template)
-      .replaceAll("[[views]]", String(counts.views || 0))
-      .replaceAll("[[carts]]", String(counts.carts || 0))
-      .replaceAll("[[in_carts]]", String(counts.inCarts || 0));
-  }
-
-  function buildMessages(counts) {
-    const messages = [];
-    if ((counts.views || 0) >= threshold) {
-      messages.push(formatTemplate(viewTemplate, counts));
-    }
-    const cartMetric = String(cartTemplate).includes("[[in_carts]]")
-      ? counts.inCarts
-      : counts.carts;
-    if ((cartMetric || 0) >= cartThreshold) {
-      messages.push(formatTemplate(cartTemplate, counts));
-    }
-    return Array.from(new Set(messages.filter(Boolean)));
-  }
-
-  function attachRotation(textEls, badge) {
-    if (textEls.length <= 1) return;
-    let index = 0;
-    const timer = setInterval(() => {
-      if (!document.body.contains(badge)) {
-        clearInterval(timer);
-        return;
-      }
-      index = (index + 1) % textEls.length;
-      textEls.forEach((el, i) => {
-        el.classList.toggle("is-active", i === index);
-      });
-    }, rotateMs);
-  }
-
-  function measureBadgeWidth(messages, container) {
-    if (!container) return 0;
-    const key = `${messages.join("||")}::${container.className || ""}`;
-    if (widthCache.has(key)) return widthCache.get(key);
-
-    const probe = document.createElement("div");
-    probe.className =
-      "product-badges__badge product-badges__badge--rectangle color-scheme-5";
-    probe.style.position = "absolute";
-    probe.style.left = "-9999px";
-    probe.style.top = "-9999px";
-    probe.style.visibility = "hidden";
-    probe.style.pointerEvents = "none";
-    probe.style.whiteSpace = "nowrap";
-
-    const text = document.createElement("span");
-    text.className = "sp-card-badge-text";
-    probe.appendChild(text);
-    container.appendChild(probe);
-
-    let max = 0;
-    messages.forEach((message) => {
-      text.textContent = message;
-      const width = Math.ceil(probe.getBoundingClientRect().width);
-      if (width > max) max = width;
-    });
-
-    probe.remove();
-    widthCache.set(key, max);
-    return max;
-  }
-
-  function createBadge(messages, container) {
-    const badge = document.createElement("div");
-    badge.className =
-      `${BADGE_CLASS} product-badges__badge ` +
-      "product-badges__badge--rectangle color-scheme-5";
-    const rotator = document.createElement("span");
-    rotator.className = "sp-card-badge-rotator";
-    const textEls = messages.map((message, index) => {
-      const textEl = document.createElement("span");
-      textEl.className = "sp-card-badge-text";
-      if (index === 0) textEl.classList.add("is-active");
-      textEl.textContent = message;
-      rotator.appendChild(textEl);
-      return textEl;
-    });
-    const fixedWidth = measureBadgeWidth(messages, container);
-    if (fixedWidth > 0) {
-      badge.style.width = `${fixedWidth}px`;
-      badge.style.boxSizing = "border-box";
-    }
-    badge.appendChild(rotator);
-    attachRotation(textEls, badge);
-
-    // Recompute after fonts finish loading to prevent late width shifts.
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!document.body.contains(badge)) return;
-        const postFontWidth = measureBadgeWidth(messages, container);
-        if (postFontWidth > 0) {
-          badge.style.width = `${postFontWidth}px`;
-        }
-      });
-    }
-
-    return badge;
-  }
-
-  function findProductLinkForContainer(container) {
-    if (!container) return null;
-
+  function handleForContainer(container) {
     let node = container;
     for (let i = 0; i < 8 && node; i += 1) {
       const links = node.querySelectorAll('a[href*="/products/"]');
-      if (links.length === 1) return links[0];
+      if (links.length === 1) return extractHandle(links[0].getAttribute("href"));
+      if (links.length > 1) {
+        const handles = new Set([...links].map((a) => extractHandle(a.getAttribute("href"))));
+        if (handles.size === 1) return [...handles][0];
+        break;
+      }
       node = node.parentElement;
     }
-
-    const parent = container.parentElement;
-    if (!parent) return null;
-
-    const siblingLinks = parent.querySelectorAll('a[href*="/products/"]');
-    if (siblingLinks.length === 1) return siblingLinks[0];
-
-    let prev = container.previousElementSibling;
-    while (prev) {
-      const link = prev.matches?.('a[href*="/products/"]')
-        ? prev
-        : prev.querySelector?.('a[href*="/products/"]');
-      if (link) return link;
-      prev = prev.previousElementSibling;
-    }
-
-    let next = container.nextElementSibling;
-    while (next) {
-      const link = next.matches?.('a[href*="/products/"]')
-        ? next
-        : next.querySelector?.('a[href*="/products/"]');
-      if (link) return link;
-      next = next.nextElementSibling;
-    }
-
-    return null;
+    return extractHandle(window.location.pathname);
   }
 
-  function collectBadgeTargets() {
-    const containers = document.querySelectorAll(BADGE_CONTAINER_SELECTOR);
-    const targets = [];
-    const pageHandle = currentPageProductHandle();
-    containers.forEach((container) => {
-      const link = findProductLinkForContainer(container);
-      const handle = link
-        ? extractHandle(link.getAttribute("href"))
-        : pageHandle;
-      if (!handle) return;
-      targets.push({ container, handle });
-      seenHandles.add(handle);
+  // ---- messages
+  const fill = (template, counts) =>
+    String(template)
+      .split("[[views]]").join(String(counts.views || 0))
+      .split("[[carts]]").join(String(counts.carts || 0))
+      .split("[[in_carts]]").join(String(counts.inCarts || 0));
+
+  function messagesFor(counts) {
+    const out = [];
+    const cartMetric = String(cartTemplate).includes("[[in_carts]]") ? counts.inCarts : counts.carts;
+    if (!hiddenTypes.has("cart") && (cartMetric || 0) >= cartThreshold) {
+      out.push({ type: "cart", text: fill(cartTemplate, counts) });
+    }
+    if (!hiddenTypes.has("views") && (counts.views || 0) >= threshold) {
+      out.push({ type: "views", text: fill(viewTemplate, counts) });
+    }
+    return out;
+  }
+
+  function pill({ type, text }) {
+    const el = document.createElement("span");
+    el.className = "sp-pill";
+    el.dataset.type = type;
+    el.innerHTML = `${ICONS[type === "views" ? "views" : "cart"]}<span class="sp-pill__text"></span>`;
+    el.querySelector(".sp-pill__text").textContent = text;
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "sp-pill__close";
+    close.setAttribute("aria-label", closeLabel);
+    close.innerHTML = ICONS.close;
+    // Cards are links: don't navigate when closing.
+    const stop = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    close.addEventListener("pointerdown", (e) => e.stopPropagation());
+    close.addEventListener("click", (e) => {
+      stop(e);
+      hideType(type);
     });
-    return targets;
+    el.appendChild(close);
+    return el;
   }
 
+  function render(host, handle) {
+    if (host.querySelector(`:scope > .${HOLDER_CLASS}`)) return;
+    const counts = countsByHandle.get(handle);
+    if (!counts) return;
+    const msgs = messagesFor(counts);
+    if (!msgs.length) return;
+    // Reuse Horizon's badge positioning (absolute, inset by theme vars).
+    const holder = document.createElement("div");
+    holder.className = `product-badges product-badges--${position} ${HOLDER_CLASS}`;
+    const group = document.createElement("span");
+    group.className = GROUP_CLASS;
+    msgs.forEach((m) => group.appendChild(pill(m)));
+    holder.appendChild(group);
+    host.appendChild(holder);
+  }
+
+  function hosts() {
+    const out = [];
+    document.querySelectorAll(CARD_SELECTOR).forEach((el) => {
+      out.push([el, handleForContainer(el)]);
+    });
+    const pageHandle = extractHandle(window.location.pathname);
+    if (pageHandle) {
+      document.querySelectorAll(PDP_GALLERY_SELECTOR).forEach((el) => {
+        if (el.closest("dialog, quick-add-dialog, .quick-add-modal")) return;
+        out.push([el, pageHandle]);
+      });
+    }
+    return out;
+  }
+
+  // ---- data
   function fetchCounts(handles) {
     const url = new URL(endpoint, window.location.origin);
     url.searchParams.set("shop", shop);
     url.searchParams.set("handles", handles.join(","));
     url.searchParams.set("days", String(windowDays));
-
-    return fetch(url.toString(), {
-      method: "GET",
-      headers: { "content-type": "application/json" },
-    })
+    return fetch(url.toString())
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!data || !data.ok || !Array.isArray(data.products)) return;
-        data.products.forEach((product) => {
-          if (!product?.handle) return;
-          countsByHandle.set(String(product.handle).toLowerCase(), {
-            views: Number(product.views || 0),
-            carts: Number(product.cartAdds || 0),
-            inCarts: Number(product.inCarts || 0),
+        (data?.ok && Array.isArray(data.products) ? data.products : []).forEach((p) => {
+          if (!p?.handle) return;
+          countsByHandle.set(String(p.handle).toLowerCase(), {
+            views: Number(p.views || 0),
+            carts: Number(p.cartAdds || 0),
+            inCarts: Number(p.inCarts || 0),
           });
         });
       })
       .catch(() => {});
   }
 
-  function applyBadges() {
-    try {
-      const targets = collectBadgeTargets();
-      targets.forEach(({ container, handle }) => {
-        if (container.querySelector(`.${BADGE_CLASS}`)) return;
-        const counts = countsByHandle.get(handle);
-        if (!counts) return;
-        const messages = buildMessages(counts);
-        if (!messages.length) return;
-        container.classList.add(BADGE_CONTAINER_ACTIVE_CLASS);
-        container.prepend(createBadge(messages, container));
-      });
-    } catch (_err) {
-      return;
-    }
-  }
-
-  function start() {
-    const targets = collectBadgeTargets();
-    if (!targets.length) return;
-
-    if (!fetched) {
-      fetched = true;
-      const handles = Array.from(seenHandles).slice(0, 150);
-      fetchCounts(handles).then(applyBadges);
-    } else {
-      applyBadges();
-    }
-  }
-
-  start();
-  ensureStyles();
-
-  const observer = new MutationObserver(() => {
-    start();
-  });
-
-  try {
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
+  // ---- scan: render known handles, fetch new ones (filters/infinite scroll)
+  function scan() {
+    if (hiddenTypes.has("cart") && hiddenTypes.has("views")) return;
+    const targets = [];
+    const missing = [];
+    hosts().forEach(([container, handle]) => {
+      if (!handle || container.querySelector(`:scope > .${HOLDER_CLASS}`)) return;
+      targets.push([container, handle]);
+      if (!countsByHandle.has(handle) && !requested.has(handle)) missing.push(handle);
     });
-  } catch (_err) {
-    return;
+    targets.forEach(([c, h]) => render(c, h));
+    if (!missing.length) return;
+    const batch = [...new Set(missing)].slice(0, MAX_HANDLES);
+    batch.forEach((h) => requested.add(h));
+    fetchCounts(batch).then(() => targets.forEach(([c, h]) => render(c, h)));
+  }
+
+  let queued = false;
+  const queueScan = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      scan();
+    });
+  };
+
+  ensureStyles();
+  scan();
+  try {
+    new MutationObserver((records) => {
+      for (const r of records) {
+        for (const n of r.addedNodes) {
+          if (n.nodeType === 1 && !n.classList?.contains(HOLDER_CLASS) && !n.closest?.(`.${HOLDER_CLASS}`)) {
+            queueScan();
+            return;
+          }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch {
+    /* no observer: initial scan only */
   }
 })();

@@ -11,5 +11,24 @@
       "text_color": "Textfarbe",
       "dot_color": "Punktfarbe"
     }
+  },
+  "card_badges": {
+    "embed_name": "Social-Proof-Badges",
+    "settings": {
+      "cart_threshold": "Warenkorb-Badge ab (Personen)",
+      "cart_text": "Text Warenkorb-Badge",
+      "cart_text_info": "Leer lassen für den übersetzten Standard. [[in_carts]] = Personen mit dem Artikel im Warenkorb; [[carts]] = Hinzufügungen im Zeitraum.",
+      "threshold": "Aufrufe-Badge ab (Aufrufe)",
+      "window_days": "Zeitraum Aufrufe (Tage)",
+      "views_text": "Text Aufrufe-Badge",
+      "views_text_info": "Leer lassen für den übersetzten Standard. [[views]] für die Zahl.",
+      "bg_color": "Badge-Hintergrund",
+      "text_color": "Badge-Text und Symbol",
+      "position": "Position auf dem Bild",
+      "position_bottom_left": "Unten links",
+      "position_bottom_right": "Unten rechts",
+      "position_top_left": "Oben links",
+      "position_top_right": "Oben rechts"
+    }
   }
 }

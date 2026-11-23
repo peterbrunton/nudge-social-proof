@@ -11,5 +11,24 @@
       "text_color": "Color del texto",
       "dot_color": "Color del punto"
     }
+  },
+  "card_badges": {
+    "embed_name": "Insignias de prueba social",
+    "settings": {
+      "cart_threshold": "Insignia de carrito desde (personas)",
+      "cart_text": "Texto de la insignia de carrito",
+      "cart_text_info": "Déjalo vacío para el texto traducido. [[in_carts]] = personas que lo tienen en el carrito; [[carts]] = añadidos en el periodo.",
+      "threshold": "Insignia de visitas desde (visitas)",
+      "window_days": "Periodo de visitas (días)",
+      "views_text": "Texto de la insignia de visitas",
+      "views_text_info": "Déjalo vacío para el texto traducido. [[views]] para el número.",
+      "bg_color": "Fondo de la insignia",
+      "text_color": "Texto e icono de la insignia",
+      "position": "Posición en la imagen",
+      "position_bottom_left": "Abajo a la izquierda",
+      "position_bottom_right": "Abajo a la derecha",
+      "position_top_left": "Arriba a la izquierda",
+      "position_top_right": "Arriba a la derecha"
+    }
   }
 }
