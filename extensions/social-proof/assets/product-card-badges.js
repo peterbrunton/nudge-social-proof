@@ -76,6 +76,7 @@
       .${HOLDER_CLASS}--bottom-right{bottom:10px;right:10px}
       .${HOLDER_CLASS}--top-left{top:10px;left:10px}
       .${HOLDER_CLASS}--top-right{top:10px;right:10px}
+      .${HOLDER_CLASS}--lift{bottom:var(--sp-overlay-lift,40px)}
       .${GROUP_CLASS}{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
       .${HOLDER_CLASS}--bottom-right .${GROUP_CLASS},.${HOLDER_CLASS}--top-right .${GROUP_CLASS}{align-items:flex-end}
       .sp-pill{--sp-bg:${bg};--sp-fg:${fg};display:inline-flex;align-items:center;gap:4px;max-width:100%;
@@ -187,46 +188,43 @@
     avoidOverlays(host, holder);
   }
 
-  // Lift bottom-positioned pills above anything the theme lays over the
-  // bottom of the image (e.g. colour swatch rows on cards).
+  // Lift bottom-positioned pills above swatch rows the theme lays over the
+  // image bottom. Pure DOM check + CSS class: no layout reads (those forced
+  // full reflows per card on the busy live collection pages).
   const OVERLAY_SELECTOR =
-    '[class*="variations-overlay"], [class*="swatches-overlay"], product-variations, .variation-swatch';
-  const BASE_GAP = 10;
+    '[class*="variations-overlay"], [class*="swatches-overlay"], product-variations';
   function avoidOverlays(host, holder) {
     if (!position.startsWith("bottom")) return;
     const card = host.closest("li, article, product-card, .product-card") || host.parentElement;
-    if (!card) return;
-    const hr = host.getBoundingClientRect();
-    if (!hr.height) return;
-    let lift = 0;
-    card.querySelectorAll(OVERLAY_SELECTOR).forEach((el) => {
-      if (host.contains(el) || holder.contains(el)) return;
-      const r = el.getBoundingClientRect();
-      if (!r.height || !r.width) return;
-      const overlapsVertically = r.top < hr.bottom && r.bottom > hr.top + hr.height / 2;
-      const overlapsHorizontally = r.left < hr.right && r.right > hr.left;
-      if (overlapsVertically && overlapsHorizontally) lift = Math.max(lift, hr.bottom - r.top);
-    });
-    holder.style.bottom = `${Math.round(lift ? lift + 6 : BASE_GAP)}px`;
+    const overlay = card && card.querySelector(OVERLAY_SELECTOR);
+    if (overlay && !host.contains(overlay)) holder.classList.add(`${HOLDER_CLASS}--lift`);
   }
 
-  let resizeTimer;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      document.querySelectorAll(`.${HOLDER_CLASS}`).forEach((h) => avoidOverlays(h.parentElement, h));
-    }, 150);
-  });
+  // ---- hosts: each card/gallery is processed once (cheap on busy pages)
+  const processed = new WeakSet();
+  const handleCache = new WeakMap();
+  const HOST_SELECTOR = `${CARD_SELECTOR}, ${PDP_GALLERY_SELECTOR}`;
 
-  function hosts() {
+  function cardHandle(el) {
+    if (handleCache.has(el)) return handleCache.get(el);
+    const card = el.closest("li, article, product-card, .product-card");
+    const link = card && card.querySelector('a[href*="/products/"]');
+    const handle = link ? extractHandle(link.getAttribute("href")) : handleForContainer(el);
+    handleCache.set(el, handle);
+    return handle;
+  }
+
+  function newHosts() {
     const out = [];
     document.querySelectorAll(CARD_SELECTOR).forEach((el) => {
-      out.push([el, handleForContainer(el)]);
+      if (processed.has(el)) return;
+      out.push([el, cardHandle(el)]);
     });
     const pageHandle = extractHandle(window.location.pathname);
     if (pageHandle) {
       document.querySelectorAll(PDP_GALLERY_SELECTOR).forEach((el) => {
-        if (el.closest("dialog, quick-add-dialog, .quick-add-modal")) return;
+        if (processed.has(el) || el.closest("dialog, quick-add-dialog, .quick-add-modal")) return;
+        processed.add(el);
         // Anchor to the image area (slideshow) or first media, not the whole gallery.
         const host =
           el.querySelector("slideshow-container") ||
@@ -260,21 +258,27 @@
       .catch(() => {});
   }
 
-  // ---- scan: render known handles, fetch new ones (filters/infinite scroll)
+  // ---- scan: only new cards (filters/infinite scroll), one request per batch
   function scan() {
     if (hiddenTypes.has("cart") && hiddenTypes.has("views")) return;
-    const targets = [];
+    const ready = [];
+    const waiting = [];
     const missing = [];
-    hosts().forEach(([container, handle]) => {
-      if (!handle || container.querySelector(`:scope > .${HOLDER_CLASS}`)) return;
-      targets.push([container, handle]);
-      if (!countsByHandle.has(handle) && !requested.has(handle)) missing.push(handle);
+    newHosts().forEach(([host, handle]) => {
+      processed.add(host);
+      if (!handle) return;
+      if (countsByHandle.has(handle)) ready.push([host, handle]);
+      else {
+        waiting.push([host, handle]);
+        if (!requested.has(handle)) missing.push(handle);
+      }
     });
-    targets.forEach(([c, h]) => render(c, h));
-    if (!missing.length) return;
+    ready.forEach(([c, h]) => render(c, h));
+    if (!waiting.length) return;
     const batch = [...new Set(missing)].slice(0, MAX_HANDLES);
     batch.forEach((h) => requested.add(h));
-    fetchCounts(batch).then(() => targets.forEach(([c, h]) => render(c, h)));
+    const done = batch.length ? fetchCounts(batch) : Promise.resolve();
+    done.then(() => waiting.forEach(([c, h]) => render(c, h)));
   }
 
   let queued = false;
@@ -284,10 +288,15 @@
     requestAnimationFrame(() => {
       queued = false;
       scan();
-      // Swatch rows can render after the pills; re-check placement.
-      document.querySelectorAll(`.${HOLDER_CLASS}`).forEach((h) => avoidOverlays(h.parentElement, h));
     });
   };
+
+  // Only react when the theme inserts cards/galleries (not every DOM tick:
+  // countdowns and carousels mutate constantly).
+  const addsHost = (n) =>
+    n.nodeType === 1 &&
+    !n.closest?.(`.${HOLDER_CLASS}`) &&
+    (n.matches?.(HOST_SELECTOR) || !!n.querySelector?.(HOST_SELECTOR));
 
   ensureStyles();
   scan();
@@ -295,7 +304,7 @@
     new MutationObserver((records) => {
       for (const r of records) {
         for (const n of r.addedNodes) {
-          if (n.nodeType === 1 && !n.classList?.contains(HOLDER_CLASS) && !n.closest?.(`.${HOLDER_CLASS}`)) {
+          if (addsHost(n)) {
             queueScan();
             return;
           }
