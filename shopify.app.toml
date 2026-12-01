@@ -25,3 +25,7 @@ scopes = "write_products,write_pixels,read_pixels,read_customer_events,read_prod
 
 [auth]
 redirect_urls = [ "https://example.com/api/auth" ]
+
+# Storefront network access (required from 2026-12-08). Theme blocks + web pixel call the app's own API.
+[network_access]
+allowed_sources = [ "https://nudge-sp.fly.dev" ]
